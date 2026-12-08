@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: af40bd92a0dcaa44d9a6e46ab5afe721
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 112000000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 221028
+  packageName: Low Poly Fantasy Forest
+  packageVersion: 1.02
+  assetPath: Assets/FantasyForest/Scenes/Settings/FantasyForest_Overview/LightingData.asset
+  uploadId: 702325
