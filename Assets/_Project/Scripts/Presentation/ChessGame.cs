@@ -1,0 +1,441 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+// One prefab per piece type. Fill these in the Inspector.
+[System.Serializable]
+public class PieceSet
+{
+    public GameObject pawn;
+    public GameObject knight;
+    public GameObject bishop;
+    public GameObject rook;
+    public GameObject queen;
+    public GameObject king;
+}
+public class ChessGame : MonoBehaviour
+{
+     [Header("Scene references")]
+    [SerializeField] Camera cam;
+    [Tooltip("Empty object at the CENTER of the a1 square. Its blue arrow (forward) points toward rank 8, red arrow (right) points toward the h-file.")]
+    [SerializeField] Transform boardOrigin;
+
+    [Header("Board")]
+    [SerializeField] float squareSize = 1f;
+    [SerializeField] float blackYRotation = 180f; // so black pieces face white
+
+    [Header("Piece prefabs")]
+    [SerializeField] PieceSet whiteSet;
+    [SerializeField] PieceSet blackSet;
+
+    [Header("Engine")]
+    [SerializeField] string engineExeName = "stockfish.exe"; // in Assets/StreamingAssets
+
+    [Header("Game settings")]
+    [SerializeField] bool playerIsWhite = true;
+    [Range(0, 20)] [SerializeField] int skillLevel = 5;
+    [SerializeField] int engineThinkTimeMs = 500;
+    [SerializeField] float aiExtraDelayMax = 1.2f; // makes the AI feel like it is "thinking"
+    [SerializeField] float aiExtraDelayMin = 0.2f; // adds variation to the AI's response time, so it doesn't always move at the same speed
+
+    [Header("Animation")]
+    [SerializeField] float moveDuration = 0.35f;
+    [SerializeField] float hopHeight = 0.15f; // set to 0 for a flat slide
+
+    StockfishEngine engine;
+
+    //our own copy of the board. stored as board[file, rank] where file and rank are 0-7. null means no piece on that square
+    ChessPiece[,] board = new ChessPiece[8, 8];
+
+    List<string> moveHistory = new List<string>(); //all moves made so far, in UCI format like "e2e4"
+    List<string> legalMoves = new List<string>(); //legal moves for the current player, in UCI format like "e2e4"
+    List<GameObject> markers = new List<GameObject>(); //visual markers for legal moves
+    List<GameObject> CapturedPieces = new List<GameObject>(); //visual markers for captured pieces
+
+
+    bool whiteToMove = true; //true if it is white's turn to move, false if black's turn
+    bool inputLocked = false; //true if we are waiting for the AI to move, or an animation to finish, etc
+    bool gameOver; //true if the game is over, no more moves allowed
+    ChessPiece selectedPiece; //the piece the player has clicked on, null if none
+    // ============= SETUP  ==============
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Start()
+    {
+        if (cam == null) cam = Camera.main;
+        SpawnStartingPosition();
+
+        string executablePath = Path.Combine(Application.streamingAssetsPath, engineExeName);
+        engine = new StockfishEngine(executablePath);
+        engine.ErrorLog += message => Debug.Log("Stockfish: " + message);
+        engine.StartEngine(OnEngineReady);
+    }
+    
+    void OnDestroy()
+    {
+        if (engine != null) engine.Dispose(); //kills stockfish.exe
+    }
+
+    void OnEngineReady()
+    {
+        engine.SetSkillLevel(skillLevel);
+        StartTurn();
+    }
+
+    void SpawnStartingPosition()
+    {
+        PieceType[] backRank =
+        {
+            PieceType.Rook, PieceType.Knight, PieceType.Bishop, PieceType.Queen,
+            PieceType.King, PieceType.Bishop, PieceType.Knight, PieceType.Rook
+        };
+
+        for (int file = 0; file < 8; file++)
+        {
+            //white pieces
+            SpawnPiece(backRank[file], true, file, 0);
+            SpawnPiece(PieceType.Pawn, true, file, 1);
+
+            //black pieces
+            SpawnPiece(backRank[file], false, file, 7);
+            SpawnPiece(PieceType.Pawn, false, file, 6);
+        }
+    }
+    /// <summary>
+    /// Fills the board with pieces
+    /// </summary>
+    /// <param name="type"></param>
+    /// <param name="isWhite"></param>
+    /// <param name="file"></param>
+    /// <param name="rank"></param>
+    /// <returns></returns>
+    ChessPiece SpawnPiece(PieceType type, bool isWhite, int file, int rank)
+    {
+        GameObject prefab = GetPrefab(type, isWhite);
+        if (prefab == null) return null;
+        Quaternion rotation = boardOrigin.rotation * Quaternion.Euler(0f, isWhite ? 0f : blackYRotation, 0f);
+        GameObject view = Instantiate(prefab, SquareToWorld(file, rank), rotation);
+
+        ChessPiece piece = new ChessPiece(type, isWhite, file, rank, view);
+        board[file, rank] = piece;
+        return piece;
+    }
+    /// <summary>
+    /// Returns the prefab for a given piece type and color. Returns null if no prefab is assigned for that type.
+    /// </summary>
+    /// <param name="type"></param>
+    /// <param name="isWhite"></param>
+    /// <returns></returns>
+    GameObject GetPrefab(PieceType type, bool isWhite)
+    {
+        PieceSet set = isWhite ? whiteSet : blackSet;
+        return type switch
+        {
+            PieceType.Pawn => set.pawn,
+            PieceType.Knight => set.knight,
+            PieceType.Bishop => set.bishop,
+            PieceType.Rook => set.rook,
+            PieceType.Queen => set.queen,
+            _ => set.king,
+        };
+    }
+
+    // ================ TURN FLOW ================
+
+    //ask stockfish for legal moves, then either unlcoks the player or starts AI
+    void StartTurn()
+    {
+        inputLocked = true;
+
+        engine.GetLegalMoves(moveHistory, legalMovesList =>
+        {
+            legalMoves = legalMovesList;
+
+            if (legalMoves.Count == 0)
+            {
+                //no legal moves, game over
+                EndGame();
+                return;
+            }
+            
+            bool isPlayersTurn = (whiteToMove == playerIsWhite);
+            if (isPlayersTurn) inputLocked = false; //player can now click on pieces
+            else StartCoroutine(AiTurn());
+        });
+    }
+    
+    IEnumerator AiTurn()
+    {
+        string bestMove = null;
+        engine.GetBestMove(moveHistory, engineThinkTimeMs, move => bestMove = move);
+
+        while (bestMove == null) yield return null; // wait for Stockfish to answer
+
+        yield return new WaitForSeconds(Random.Range(aiExtraDelayMin, aiExtraDelayMax));
+        yield return PlayMove(bestMove);
+    }
+
+    void EndGame()
+    {
+        gameOver = true;
+        engine.IsKingInCheck(moveHistory, isInCheck =>
+        {
+            if (isInCheck) Debug.Log("Checkmate! " + (whiteToMove ? "Black" : "White") + " wins!");
+            else Debug.Log("Stalemate! Draw!");
+        });
+    }
+
+    // ========== PLAYER INPUT =============
+    // Update is called once per frame
+    void Update()
+    {
+        engine.Tick();  // lets Stockfish's answers reach the callbacks. Must run every frame.
+
+        if (inputLocked || gameOver) return;
+        if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return; //only respond to left click
+
+        if (TryGetSquareFromScreen(Mouse.current.position.ReadValue(), out int file, out int rank))
+        {
+            OnSquareClicked(file, rank);
+        }else
+        {
+            Deselect();
+        }
+    }
+    /// <summary>
+    /// Called when the player clicks on a square. If they have a piece selected, and the square is a legal destination, it plays the move. Otherwise, if they clicked on one of their own pieces, it selects that piece. Otherwise, it deselects.
+    /// </summary>
+    /// <param name="file"></param>
+    /// <param name="rank"></param>
+    void OnSquareClicked(int file, int rank)
+    {
+        // With a piece selected, clicking a legal destination plays the move
+        if (selectedPiece != null)
+        {
+            string move = FindLegalMove(selectedPiece, file, rank);
+            if (move != null)
+            {
+                StartCoroutine(PlayMove(move));
+                return;
+            }
+        }
+
+        // Otherwise, clicking one of our own pieces selects it
+        ChessPiece clicked = board[file, rank];
+        if (clicked != null && clicked.isWhite == playerIsWhite) SelectPiece(clicked);
+        else Deselect();
+    }
+    /// <summary>
+    /// returns the UCI string for a move if it is legal, or null if it is not legal. Legal moves can be like "e2e4" or "e7e8q" for pawn promotion
+    /// </summary>
+    /// <param name="piece"></param>
+    /// <param name="toFile"></param>
+    /// <param name="toRank"></param>
+    /// <returns></returns>
+    string FindLegalMove(ChessPiece piece, int toFile, int toRank)
+    {
+        string baseMove = SquareName(piece.file, piece.rank) + SquareName(toFile, toRank);
+
+        foreach (string move in legalMoves)
+        {
+            if (!move.StartsWith(baseMove)) continue;
+
+            // Promotion moves have a 5th letter. Always promote to a queen for now.
+            return move.Length == 5 ? baseMove + "q" : baseMove;
+        }
+        return null;
+    }
+    
+    void SelectPiece(ChessPiece piece)
+    {
+        ClearHighlights();
+        selectedPiece = piece;
+        markers.Add(CreateMarker(piece.file, piece.rank, Color.yellow));
+
+        string from = SquareName(piece.file, piece.rank);
+        foreach (string move in legalMoves)
+        {
+            if (!move.StartsWith(from)) continue;
+            if (move.Length == 5 && move[4] != 'q') continue; // only one marker per promotion square
+
+            markers.Add(CreateMarker(move[2] - 'a', move[3] - '1', Color.green));
+        }
+    }
+
+    void Deselect()
+    {
+        selectedPiece = null;
+        ClearHighlights();
+    }
+
+
+    // ========== Playing A Move =============
+
+    /// <summary>
+    /// Plays a move on the board, animating it, and updating the game state. This is used for both player and AI moves.
+    /// </summary>
+    /// <param name="move"></param>
+    /// <returns></returns>
+    IEnumerator PlayMove(string move)
+    {
+        inputLocked = true;
+        Deselect();
+
+        //parse the move string
+        int fromFile = move[0] - 'a';
+        int fromRank = move[1] - '1';
+        int toFile = move[2] - 'a';
+        int toRank = move[3] - '1';
+
+        ChessPiece mover = board[fromFile, fromRank];
+        ChessPiece captured = board[toFile, toRank];
+
+        // En passant: a pawn moved diagonally onto an empty square
+        // so the captured pawn is beside us, not on the target square.
+        if (mover.type == PieceType.Pawn && fromFile != toFile && captured == null)
+        {
+            captured = board[toFile, fromRank];
+            board[toFile, fromRank] = null;
+        }
+
+        // Castling: the king moves two squares, so the rook has to move as well
+        if (mover.type == PieceType.King && Mathf.Abs(toFile - fromFile) == 2)
+        {
+            bool kingside = toFile > fromFile;
+            int rookFromFile = kingside ? 7 : 0;
+            int rookToFile = kingside ? 5 : 3;
+
+            ChessPiece rook = board[rookFromFile, fromRank];
+            MovePieceOnBoard(rook, rookToFile, fromRank);
+            StartCoroutine(SlidePiece(rook.view.transform, SquareToWorld(rookToFile, fromRank)));
+        }
+
+        MovePieceOnBoard(mover, toFile, toRank);
+        yield return SlidePiece(mover.view.transform, SquareToWorld(toFile, toRank));
+
+        if (captured != null) Destroy(captured.view);
+
+        // Promotion: swap the pawn model for the new piece
+        if (move.Length == 5)
+        {
+            bool isWhite = mover.isWhite;
+            Destroy(mover.view);
+            SpawnPiece(PromotionType(move[4]), isWhite, toFile, toRank);
+        }
+
+        moveHistory.Add(move);
+        whiteToMove = !whiteToMove;
+        StartTurn();
+    }
+    //updates the board array to reflect that a piece has moved from its old square to its new square. Does not move the visual model, just updates the data.
+    void MovePieceOnBoard(ChessPiece piece, int toFile, int toRank)
+    {
+        board[piece.file, piece.rank] = null;
+        piece.file = toFile;
+        piece.rank = toRank;
+        board[toFile, toRank] = piece;
+    }
+
+    /// <summary>
+    /// handles promotion of pieces
+    /// </summary>
+    /// <param name="letter"></param>
+    /// <returns></returns>
+    PieceType PromotionType(char letter)
+    {
+        return letter switch
+        {
+            'r' => PieceType.Rook,
+            'b' => PieceType.Bishop,
+            'n' => PieceType.Knight,
+            _ => PieceType.Queen,
+        };
+    }
+
+
+    IEnumerator SlidePiece (Transform piece, Vector3 target)
+    {
+        Vector3 start = piece.position;
+        float time = 0f;
+
+        while (time < moveDuration)
+        {
+            time += Time.deltaTime;
+            float t = Mathf.Clamp01(time / moveDuration);// normalized time 0-1
+
+            Vector3 pos = Vector3.Lerp(start, target, t);
+            pos += boardOrigin.up * (Mathf.Sin(t * Mathf.PI) * hopHeight); // little hop
+            piece.position = pos;
+
+            yield return null;
+        }
+        piece.position = target;
+    }
+
+    //============== board coordintates ===============
+
+    Vector3 SquareToWorld(int file, int rank)
+    {
+        return boardOrigin.position 
+        + boardOrigin.right * (file * squareSize) 
+        + boardOrigin.forward * (rank * squareSize);
+    }
+
+    // Shoots a ray from the mouse onto the flat board plane and works out which square was hit.
+    // No colliders needed on the board or the pieces.
+    bool TryGetSquareFromScreen(Vector2 screenPos, out int file, out int rank)
+    {
+        file = -1;
+        rank = -1;
+
+        Ray ray = cam.ScreenPointToRay(screenPos);
+        Plane boardPlane = new Plane(boardOrigin.up, boardOrigin.position);
+        if (!boardPlane.Raycast(ray, out float distance)) return false;
+
+        Vector3 offset = ray.GetPoint(distance) - boardOrigin.position;
+        file = Mathf.RoundToInt(Vector3.Dot(offset, boardOrigin.right) / squareSize);
+        rank = Mathf.RoundToInt(Vector3.Dot(offset, boardOrigin.forward) / squareSize);
+
+        return file >= 0 && file < 8 && rank >= 0 && rank < 8;
+    }
+
+    static string SquareName(int file, int rank)
+    {
+        return $"{(char)('a' + file)}{rank + 1}";
+    }
+
+    // ---------- Highlights ----------
+
+    GameObject CreateMarker(int file, int rank, Color color)
+    {
+        GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        Destroy(marker.GetComponent<Collider>());
+
+        marker.transform.position = SquareToWorld(file, rank) + boardOrigin.up * 0.01f;
+        marker.transform.rotation = boardOrigin.rotation;
+        marker.transform.localScale = new Vector3(squareSize * 0.6f, 0.005f, squareSize * 0.6f);
+        marker.GetComponent<Renderer>().material.color = color;
+        return marker;
+    }
+
+    void ClearHighlights()
+    {
+        foreach (GameObject marker in markers) Destroy(marker);
+        markers.Clear();
+    }
+    void OnDrawGizmos()
+    {
+        if (boardOrigin == null) return;
+
+        for (int file = 0; file < 8; file++)
+        {
+            for (int rank = 0; rank < 8; rank++)
+            {
+                // a1 is red so you can spot the corner, everything else is cyan
+                Gizmos.color = (file == 0 && rank == 0) ? Color.red : Color.cyan;
+                Gizmos.DrawWireSphere(SquareToWorld(file, rank), squareSize * 0.1f);
+            }
+        }
+    }
+}
