@@ -30,6 +30,11 @@ public class ChessGame : MonoBehaviour
     [SerializeField] PieceSet whiteSet;
     [SerializeField] PieceSet blackSet;
 
+    [Header("Highlights")]
+    [SerializeField] GameObject moveMarkerPrefab;  // shown on every square the selected piece can move to
+    [SerializeField] float markerHeight = 0.01f;   // lifts the marker just above the board
+    [SerializeField] Material selectedOutlineMaterial;    
+    
     [Header("Engine")]
     [SerializeField] string engineExeName = "stockfish.exe"; // in Assets/StreamingAssets
 
@@ -38,7 +43,13 @@ public class ChessGame : MonoBehaviour
     [Range(0, 20)] [SerializeField] int skillLevel = 5;
     [SerializeField] int engineThinkTimeMs = 500;
     [SerializeField] float aiExtraDelayMax = 1.2f; // makes the AI feel like it is "thinking"
-    [SerializeField] float aiExtraDelayMin = 0.2f; // adds variation to the AI's response time, so it doesn't always move at the same speed
+    [SerializeField] float aiExtraDelayMin = 0.2f; // adds variation to the AI's response time, so it doesn't always move at the same speed\
+
+    [Header("Hover")]
+    [SerializeField] float hoverHeight = 0.15f;
+    [SerializeField] float hoverSpeed = 1.5f; // units per second
+
+    ChessPiece hoveredPiece;
 
     [Header("Animation")]
     [SerializeField] float moveDuration = 0.35f;
@@ -193,14 +204,51 @@ public class ChessGame : MonoBehaviour
         engine.Tick();  // lets Stockfish's answers reach the callbacks. Must run every frame.
 
         if (inputLocked || gameOver) return;
-        if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return; //only respond to left click
+        if (Mouse.current == null) return; 
 
-        if (TryGetSquareFromScreen(Mouse.current.position.ReadValue(), out int file, out int rank))
+        // Which square is the mouse over?
+        bool overBoard = TryGetSquareFromScreen(Mouse.current.position.ReadValue(), out int file, out int rank);
+
+        // Hover only counts for the player's own pieces
+        hoveredPiece = null;
+        if (overBoard)
         {
-            OnSquareClicked(file, rank);
-        }else
+            ChessPiece piece = board[file, rank];
+            if (piece != null && piece.isWhite == playerIsWhite) hoveredPiece = piece;
+        }
+        UpdateLifts();
+
+        if (!Mouse.current.leftButton.wasPressedThisFrame) return;
+
+        if (overBoard) OnSquareClicked(file, rank);
+        else Deselect();
+    }
+    // Raises the hovered or selected piece and lowers all the others
+    void UpdateLifts()
+    {
+        foreach (ChessPiece piece in board)
         {
-            Deselect();
+            if (piece == null) continue;
+
+            bool shouldLift = (piece == hoveredPiece || piece == selectedPiece);
+            float target = shouldLift ? hoverHeight : 0f;
+            if (piece.lift == target) continue;
+
+            piece.lift = Mathf.MoveTowards(piece.lift, target, hoverSpeed * Time.deltaTime);
+            piece.view.transform.position = SquareToWorld(piece.file, piece.rank) + boardOrigin.up * piece.lift;
+        }
+    }
+
+    // Puts every piece back on the board before a move animation starts
+    void ResetLifts()
+    {
+        hoveredPiece = null;
+        foreach (ChessPiece piece in board)
+        {
+            if (piece == null || piece.lift == 0f) continue;
+
+            piece.lift = 0f;
+            piece.view.transform.position = SquareToWorld(piece.file, piece.rank);
         }
     }
     /// <summary>
@@ -249,9 +297,9 @@ public class ChessGame : MonoBehaviour
     
     void SelectPiece(ChessPiece piece)
     {
-        ClearHighlights();
+        Deselect();
         selectedPiece = piece;
-        markers.Add(CreateMarker(piece.file, piece.rank, Color.yellow));
+        selectedPiece.SetOutline(selectedOutlineMaterial);
 
         string from = SquareName(piece.file, piece.rank);
         foreach (string move in legalMoves)
@@ -259,17 +307,22 @@ public class ChessGame : MonoBehaviour
             if (!move.StartsWith(from)) continue;
             if (move.Length == 5 && move[4] != 'q') continue; // only one marker per promotion square
 
-            markers.Add(CreateMarker(move[2] - 'a', move[3] - '1', Color.green));
+            markers.Add(CreateMarker(move[2] - 'a', move[3] - '1'));
         }
     }
 
     void Deselect()
     {
+        if (selectedPiece != null) selectedPiece.SetOutline(null);        
         selectedPiece = null;
         ClearHighlights();
     }
 
-
+    GameObject CreateMarker(int file, int rank)
+    {
+        Vector3 position = SquareToWorld(file, rank) + boardOrigin.up * markerHeight;
+        return Instantiate(moveMarkerPrefab, position, boardOrigin.rotation);
+    }
     // ========== Playing A Move =============
 
     /// <summary>
@@ -280,6 +333,7 @@ public class ChessGame : MonoBehaviour
     IEnumerator PlayMove(string move)
     {
         inputLocked = true;
+        ResetLifts();
         Deselect();
 
         //parse the move string
@@ -406,18 +460,6 @@ public class ChessGame : MonoBehaviour
     }
 
     // ---------- Highlights ----------
-
-    GameObject CreateMarker(int file, int rank, Color color)
-    {
-        GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        Destroy(marker.GetComponent<Collider>());
-
-        marker.transform.position = SquareToWorld(file, rank) + boardOrigin.up * 0.01f;
-        marker.transform.rotation = boardOrigin.rotation;
-        marker.transform.localScale = new Vector3(squareSize * 0.6f, 0.005f, squareSize * 0.6f);
-        marker.GetComponent<Renderer>().material.color = color;
-        return marker;
-    }
 
     void ClearHighlights()
     {

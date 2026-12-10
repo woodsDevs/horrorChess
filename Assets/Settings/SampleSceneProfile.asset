@@ -34,6 +34,9 @@ MonoBehaviour:
   highQualityFiltering:
     m_OverrideState: 1
     m_Value: 1
+  filter:
+    m_OverrideState: 0
+    m_Value: 0
   downscale:
     m_OverrideState: 0
     m_Value: 0
@@ -92,6 +95,7 @@ MonoBehaviour:
   - {fileID: -7893295128165547882}
   - {fileID: 7391319092446245454}
   - {fileID: -3357603926938260329}
+  - {fileID: 6246057241302146369}
 --- !u!114 &849379129802519247
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -107,7 +111,7 @@ MonoBehaviour:
   active: 1
   mode:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 2
   neutralHDRRangeReductionMode:
     m_OverrideState: 0
     m_Value: 2
@@ -132,6 +136,100 @@ MonoBehaviour:
   maxNits:
     m_OverrideState: 1
     m_Value: 647
+--- !u!114 &6246057241302146369
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6dbed17f5f145d64589ad7ae3c637fc3, type: 3}
+  m_Name: PSXEffectSettings
+  m_EditorClassIdentifier: ColbyO.VNTG::ColbyO.VNTG.PSX.PSXEffectSettings
+  active: 1
+  Enabled:
+    m_OverrideState: 1
+    m_Value: 1
+  ShowInSceneView:
+    m_OverrideState: 1
+    m_Value: 0
+  AmbientColor:
+    m_OverrideState: 1
+    m_Value: {r: 0, g: 0, b: 0, a: 1}
+  EnablePixelation:
+    m_OverrideState: 1
+    m_Value: 1
+  EnableLetterbox:
+    m_OverrideState: 1
+    m_Value: 0
+  PixelResolution:
+    m_OverrideState: 1
+    m_Value: {x: 640, y: 480}
+  EnableColorPrecision:
+    m_OverrideState: 1
+    m_Value: 1
+  ColorPrecision:
+    m_OverrideState: 1
+    m_Value: 32
+  EnableDither:
+    m_OverrideState: 1
+    m_Value: 1
+  DitherMode:
+    m_OverrideState: 1
+    m_Value: 2
+  DitherPattern:
+    m_OverrideState: 1
+    m_Value: 6
+  DitherDisplayMode:
+    m_OverrideState: 1
+    m_Value: 2
+  DitherReferenceRes:
+    m_OverrideState: 1
+    m_Value: {x: 1920, y: 1080}
+  DitherScale:
+    m_OverrideState: 1
+    m_Value: 0.073
+  DitherThreshold:
+    m_OverrideState: 1
+    m_Value: 0.879
+  EnableColorPalette:
+    m_OverrideState: 1
+    m_Value: 0
+  PreserveLighting:
+    m_OverrideState: 1
+    m_Value: 0
+  NormalizeLuminanceBeforeSampling:
+    m_OverrideState: 1
+    m_Value: 0
+  PaletteAsset:
+    m_OverrideState: 1
+    m_Value: {fileID: 0}
+  EnableFog:
+    m_OverrideState: 1
+    m_Value: 1
+  IgnoreSkybox:
+    m_OverrideState: 1
+    m_Value: 0
+  FogColor:
+    m_OverrideState: 1
+    m_Value: {r: 0, g: 0, b: 0, a: 1}
+  FogDensity:
+    m_OverrideState: 1
+    m_Value: 0.0001
+  FogNoiseStrength:
+    m_OverrideState: 1
+    m_Value: 0.209
+  FogEdgeSmoothness:
+    m_OverrideState: 1
+    m_Value: 0.01
+  FogNoiseScale:
+    m_OverrideState: 1
+    m_Value: 0.056
+  FogNoiseStart:
+    m_OverrideState: 1
+    m_Value: 0.446
 --- !u!114 &7391319092446245454
 MonoBehaviour:
   m_ObjectHideFlags: 3
