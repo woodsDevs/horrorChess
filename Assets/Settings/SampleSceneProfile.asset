@@ -181,10 +181,10 @@ MonoBehaviour:
     m_Value: 2
   DitherPattern:
     m_OverrideState: 1
-    m_Value: 6
+    m_Value: 4
   DitherDisplayMode:
     m_OverrideState: 1
-    m_Value: 2
+    m_Value: 1
   DitherReferenceRes:
     m_OverrideState: 1
     m_Value: {x: 1920, y: 1080}
@@ -193,7 +193,7 @@ MonoBehaviour:
     m_Value: 0.073
   DitherThreshold:
     m_OverrideState: 1
-    m_Value: 0.879
+    m_Value: 0.831
   EnableColorPalette:
     m_OverrideState: 1
     m_Value: 0

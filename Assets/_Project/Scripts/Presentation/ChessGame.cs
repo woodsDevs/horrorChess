@@ -55,6 +55,7 @@ public class ChessGame : MonoBehaviour
     [SerializeField] float moveDuration = 0.35f;
     [SerializeField] float hopHeight = 0.15f; // set to 0 for a flat slide
 
+    [SerializeField] CaptureEffects captureEffects;
     StockfishEngine engine;
 
     //our own copy of the board. stored as board[file, rank] where file and rank are 0-7. null means no piece on that square
@@ -62,38 +63,96 @@ public class ChessGame : MonoBehaviour
 
     List<string> moveHistory = new List<string>(); //all moves made so far, in UCI format like "e2e4"
     List<string> legalMoves = new List<string>(); //legal moves for the current player, in UCI format like "e2e4"
-    List<GameObject> markers = new List<GameObject>(); //visual markers for legal moves
-    List<GameObject> CapturedPieces = new List<GameObject>(); //visual markers for captured pieces
+    List<GameObject> markers = new List<GameObject>(); //visual markers for legal moves\
 
+    [Header("Board orientation")]
+    [Tooltip("Centred on the board.pa rent of the board model and boardOrigin. Turns 180° when the player sits on the far side.")]
+    [SerializeField] Transform boardPivot;
+    [SerializeField] float boardTurnDelay = 0.5f;   // pause before it starts turning
+    [SerializeField] float boardTurnSeconds = 2f;
+    [SerializeField] bool whiteIsNearCamera = true; //true if the white side of the board is near the camera, false if black is near the camera
 
+    [Header("Extras")]
+    [SerializeField] ChessAudio audioFx;
+    [SerializeField] CapturedTray capturedTray;
+    [SerializeField] int analysisThinkTimeMs = 300;
+
+    StockfishAnalyzer analyzer;
+    int evalBeforeMove;            // evaluation just before the player's move (White's point of view)
+    string bestMoveBeforeMove;     // what Stockfish would have played
+    bool engineReady; //used in board pivot
+    bool boardReady; //used ion board pviot
     bool whiteToMove = true; //true if it is white's turn to move, false if black's turn
     bool inputLocked = false; //true if we are waiting for the AI to move, or an animation to finish, etc
     bool gameOver; //true if the game is over, no more moves allowed
     ChessPiece selectedPiece; //the piece the player has clicked on, null if none
     // ============= SETUP  ==============
     // Start is called once before the first execution of Update after the MonoBehaviour is created
+
+    public event System.Action<MoveQuality, int, string> MoveJudged;
+
     void Start()
     {
         if (cam == null) cam = Camera.main;
         SpawnStartingPosition();
+        StartCoroutine(TurnBoardToPlayer());
 
         string executablePath = Path.Combine(Application.streamingAssetsPath, engineExeName);
         engine = new StockfishEngine(executablePath);
+        analyzer = new StockfishAnalyzer(executablePath);
         engine.ErrorLog += message => Debug.Log("Stockfish: " + message);
         engine.StartEngine(OnEngineReady);
+        
     }
     
     void OnDestroy()
     {
-        if (engine != null) engine.Dispose(); //kills stockfish.exe
+        if (engine != null) engine.Dispose();
+        if (analyzer != null) analyzer.Dispose();  
     }
 
     void OnEngineReady()
     {
         engine.SetSkillLevel(skillLevel);
-        StartTurn();
+        engineReady = true; //know when to switch board
+        BeginWhenReady();
+    }
+    /// <summary>
+    /// The game starts only once BOTH the engine and the board are ready.
+    /// </summary>
+    void BeginWhenReady()
+    {
+        if (engineReady && boardReady) StartTurn();
     }
 
+    IEnumerator TurnBoardToPlayer()
+    {
+        inputLocked = true;   // no clicking while the board moves
+
+        bool needsTurn = (playerIsWhite != whiteIsNearCamera);
+        if (needsTurn && boardPivot == null)
+        {
+            Debug.LogWarning("Playing from the far side: assign Board Pivot so the board can turn.");
+        }
+        else if (needsTurn)
+        {
+            yield return new WaitForSeconds(boardTurnDelay);
+            audioFx.PlayBoardTurn();  
+
+            Quaternion start = boardPivot.rotation;
+            float duration = Mathf.Max(boardTurnSeconds, 0.01f);
+            for (float time = 0f; time < duration; time += Time.deltaTime)
+            {
+                float angle = Mathf.SmoothStep(0f, 180f, time / duration);
+                boardPivot.rotation = start * Quaternion.Euler(0f, angle, 0f);
+                yield return null;
+            }
+            boardPivot.rotation = start * Quaternion.Euler(0f, 180f, 0f);
+        }
+
+        boardReady = true;
+        BeginWhenReady();
+    }
     void SpawnStartingPosition()
     {
         PieceType[] backRank =
@@ -126,7 +185,7 @@ public class ChessGame : MonoBehaviour
         GameObject prefab = GetPrefab(type, isWhite);
         if (prefab == null) return null;
         Quaternion rotation = boardOrigin.rotation * Quaternion.Euler(0f, isWhite ? 0f : blackYRotation, 0f);
-        GameObject view = Instantiate(prefab, SquareToWorld(file, rank), rotation);
+        GameObject view = Instantiate(prefab, SquareToWorld(file, rank), rotation, boardPivot); // parent to the board so it turns with it
 
         ChessPiece piece = new ChessPiece(type, isWhite, file, rank, view);
         board[file, rank] = piece;
@@ -170,9 +229,18 @@ public class ChessGame : MonoBehaviour
                 return;
             }
             
-            bool isPlayersTurn = (whiteToMove == playerIsWhite);
-            if (isPlayersTurn) inputLocked = false; //player can now click on pieces
-            else StartCoroutine(AiTurn());
+            engine.IsKingInCheck(moveHistory, inCheck => //checks if the current player is in check, so we can play a sound effect
+            {
+                if (inCheck) audioFx.PlayCheck();
+
+                bool isPlayersTurn = (whiteToMove == playerIsWhite);
+                if (isPlayersTurn)
+                {
+                    inputLocked = false;
+                    AnalyzeBeforePlayerMove();
+                }
+                else StartCoroutine(AiTurn());
+            });
         });
     }
     
@@ -192,7 +260,12 @@ public class ChessGame : MonoBehaviour
         gameOver = true;
         engine.IsKingInCheck(moveHistory, isInCheck =>
         {
-            if (isInCheck) Debug.Log("Checkmate! " + (whiteToMove ? "Black" : "White") + " wins!");
+            if (isInCheck)
+            {
+                Debug.Log("Checkmate! " + (whiteToMove ? "Black" : "White") + " wins!");
+                bool playerWon = (whiteToMove != playerIsWhite);   // whiteToMove is the side that got mated
+                if (playerWon) audioFx.PlayWin(); else audioFx.PlayLose();
+            } 
             else Debug.Log("Stalemate! Draw!");
         });
     }
@@ -202,6 +275,7 @@ public class ChessGame : MonoBehaviour
     void Update()
     {
         engine.Tick();  // lets Stockfish's answers reach the callbacks. Must run every frame.
+        analyzer.Tick(); // lets Stockfish's analyzer reach the callbacks. Must run every frame.
 
         if (inputLocked || gameOver) return;
         if (Mouse.current == null) return; 
@@ -309,6 +383,7 @@ public class ChessGame : MonoBehaviour
 
             markers.Add(CreateMarker(move[2] - 'a', move[3] - '1'));
         }
+        audioFx.PlaySelect();
     }
 
     void Deselect()
@@ -332,6 +407,7 @@ public class ChessGame : MonoBehaviour
     /// <returns></returns>
     IEnumerator PlayMove(string move)
     {
+        
         inputLocked = true;
         ResetLifts();
         Deselect();
@@ -354,7 +430,8 @@ public class ChessGame : MonoBehaviour
         }
 
         // Castling: the king moves two squares, so the rook has to move as well
-        if (mover.type == PieceType.King && Mathf.Abs(toFile - fromFile) == 2)
+        bool isCastle = mover.type == PieceType.King && Mathf.Abs(toFile - fromFile) == 2;
+        if (isCastle)
         {
             bool kingside = toFile > fromFile;
             int rookFromFile = kingside ? 7 : 0;
@@ -365,10 +442,20 @@ public class ChessGame : MonoBehaviour
             StartCoroutine(SlidePiece(rook.view.transform, SquareToWorld(rookToFile, fromRank)));
         }
 
+        // update the data, then slide the model
         MovePieceOnBoard(mover, toFile, toRank);
         yield return SlidePiece(mover.view.transform, SquareToWorld(toFile, toRank));
 
-        if (captured != null) Destroy(captured.view);
+        if (captured != null)
+        {
+            audioFx.PlayCapture();   // starts together with the smoke, shards and shake
+            if (captureEffects != null) yield return captureEffects.Play(captured.view);
+            else Destroy(captured.view);
+
+            if (capturedTray != null) capturedTray.Add(captured.type, captured.isWhite, GetPrefab(captured.type, captured.isWhite));
+        }
+        else if (isCastle) audioFx.PlayCastle();
+        else audioFx.PlayMove();
 
         // Promotion: swap the pawn model for the new piece
         if (move.Length == 5)
@@ -376,9 +463,11 @@ public class ChessGame : MonoBehaviour
             bool isWhite = mover.isWhite;
             Destroy(mover.view);
             SpawnPiece(PromotionType(move[4]), isWhite, toFile, toRank);
+            audioFx.PlayPromotion();
         }
 
         moveHistory.Add(move);
+        if (whiteToMove == playerIsWhite) JudgePlayerMove(move);   // only the player's moves are judged
         whiteToMove = !whiteToMove;
         StartTurn();
     }
@@ -479,5 +568,31 @@ public class ChessGame : MonoBehaviour
                 Gizmos.DrawWireSphere(SquareToWorld(file, rank), squareSize * 0.1f);
             }
         }
+
+        //  Put BoardPivot here.
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(boardOrigin.position + (boardOrigin.right + boardOrigin.forward) * (3.5f * squareSize), squareSize * 0.2f);
+    }
+    void AnalyzeBeforePlayerMove()
+    {
+        analyzer.Analyze(moveHistory, analysisThinkTimeMs, (bestMove, eval) =>
+        {
+            bestMoveBeforeMove = bestMove;
+            evalBeforeMove = eval;
+        });
+    }
+
+    void JudgePlayerMove(string playedMove)
+    {
+        // Answers arrive in the order requested, so the "before" result is already stored.
+        analyzer.Analyze(moveHistory, analysisThinkTimeMs, (bestReply, evalAfter) =>
+        {
+            int loss = MoveJudge.CentipawnLoss(evalBeforeMove, evalAfter, playerIsWhite);
+            MoveQuality quality = (playedMove == bestMoveBeforeMove) ? MoveQuality.Best : MoveJudge.Classify(loss);
+
+            Debug.Log($"{playedMove}: {quality} (lost {loss} cp, best was {bestMoveBeforeMove})");
+            audioFx.PlayJudgement(quality);
+            MoveJudged?.Invoke(quality, loss, bestMoveBeforeMove);
+        });
     }
 }

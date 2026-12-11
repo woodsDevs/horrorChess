@@ -20,6 +20,8 @@ public class StockfishEngine
         LegalMoves, //waiting for stockfish to send all legal moves from current pos, we will return them to the client when ready
         BestMove, // waiting for stockfish to send best move from vurrent pos
         CheckInfo, // waiting for stockfish to check if any piece is in check or checkmate
+        Candidates, // waiting for a multi-line search to finish, so the game can pick its own move
+
     }
 
     readonly string executablePath;
@@ -37,6 +39,8 @@ public class StockfishEngine
     Action<List<string>> onLegalMoves;
     Action<string> onBestMove;
     Action<bool> onCheckInfo;
+
+    
     
     //errors and warnings go here , game logic will decide how to print them'
     public event Action<string> ErrorLog;
