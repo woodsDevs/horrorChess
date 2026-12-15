@@ -72,6 +72,14 @@ public class ChessGame : MonoBehaviour
     [SerializeField] float boardTurnSeconds = 2f;
     [SerializeField] bool whiteIsNearCamera = true; //true if the white side of the board is near the camera, false if black is near the camera
 
+    [Header("Blood and Candles")]
+    [SerializeField] BloodMeter blood;
+    [SerializeField] CandleController candles;
+    [SerializeField] float bloodPerPlayerMove = 2f; // how much blood is lost per player move, before any judgement
+    [SerializeField] float bloodGainPerValue = 3f; // how much blood is gained per centipawn of advantage, after judgement
+    [SerializeField] float bloodLossPerValue = 5f; // how much blood is lost per centipawn of disadvantage, after judgement
+
+
     [Header("Extras")]
     [SerializeField] ChessAudio audioFx;
     [SerializeField] CapturedTray capturedTray;
@@ -102,6 +110,7 @@ public class ChessGame : MonoBehaviour
         analyzer = new StockfishAnalyzer(executablePath);
         engine.ErrorLog += message => Debug.Log("Stockfish: " + message);
         engine.StartEngine(OnEngineReady);
+        if (blood != null) blood.Emptied += OnBloodEmpty;      // in Start()
         
     }
     
@@ -109,6 +118,8 @@ public class ChessGame : MonoBehaviour
     {
         if (engine != null) engine.Dispose();
         if (analyzer != null) analyzer.Dispose();  
+        if (blood != null) blood.Emptied -= OnBloodEmpty;      
+
     }
 
     void OnEngineReady()
@@ -216,6 +227,8 @@ public class ChessGame : MonoBehaviour
     //ask stockfish for legal moves, then either unlcoks the player or starts AI
     void StartTurn()
     {
+        if (gameOver) return;//checks if player is out of blood, won , or lost
+
         inputLocked = true;
 
         engine.GetLegalMoves(moveHistory, legalMovesList =>
@@ -264,7 +277,7 @@ public class ChessGame : MonoBehaviour
             {
                 Debug.Log("Checkmate! " + (whiteToMove ? "Black" : "White") + " wins!");
                 bool playerWon = (whiteToMove != playerIsWhite);   // whiteToMove is the side that got mated
-                if (playerWon) audioFx.PlayWin(); else audioFx.PlayLose();
+                if (playerWon) PlayerWon(); else PlayerLost();
             } 
             else Debug.Log("Stalemate! Draw!");
         });
@@ -467,8 +480,11 @@ public class ChessGame : MonoBehaviour
         }
 
         moveHistory.Add(move);
+        ApplyBloodRules(mover.isWhite == playerIsWhite, captured);
         if (whiteToMove == playerIsWhite) JudgePlayerMove(move);   // only the player's moves are judged
         whiteToMove = !whiteToMove;
+
+        if (gameOver) yield break;   // the player bled out on this move
         StartTurn();
     }
     //updates the board array to reflect that a piece has moved from its old square to its new square. Does not move the visual model, just updates the data.
@@ -595,4 +611,59 @@ public class ChessGame : MonoBehaviour
             MoveJudged?.Invoke(quality, loss, bestMoveBeforeMove);
         });
     }
+
+    //====== Blood and game over rules======
+    void ApplyBloodRules(bool playerMoved, ChessPiece captured)
+    {
+        if (blood == null) return;
+
+        if (playerMoved)
+        {
+            // Gain first, so a capture at 1 blood can't kill you before it heals you.
+            if (captured != null) blood.Restore(PieceValue(captured.type) * bloodGainPerValue);
+            blood.Lose(bloodPerPlayerMove);
+        }
+        else if (captured != null)
+        {
+            // Death took one of your pieces.
+            blood.Lose(PieceValue(captured.type) * bloodLossPerValue);
+        }
+    }
+
+    static int PieceValue(PieceType type)
+    {
+        return type switch
+        {
+            PieceType.Pawn => 1,
+            PieceType.Knight => 3,
+            PieceType.Bishop => 3,
+            PieceType.Rook => 5,
+            PieceType.Queen => 9,
+            _ => 0,
+        };
+    }
+
+    void OnBloodEmpty()
+    {
+        if (gameOver) return;
+        gameOver = true;
+        inputLocked = true;
+        Debug.Log("You bled out. Death wins.");
+        PlayerLost();
+    }
+
+    void PlayerWon()
+    {
+        audioFx.PlayWin();
+        audioFx.PlayCandlesBrighter();
+        if (candles != null) candles.BurnBrighter();
+    }
+
+    void PlayerLost()
+    {
+        audioFx.PlayLose();
+        audioFx.PlayCandlesOut();
+        if (candles != null) candles.BlowOutAll();
+    }
+
 }

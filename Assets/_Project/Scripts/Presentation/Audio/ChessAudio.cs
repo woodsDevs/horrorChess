@@ -17,6 +17,9 @@ public class ChessAudio : MonoBehaviour
     [SerializeField] AudioClip[] checkClips;
     [SerializeField] AudioClip[] winClips;
     [SerializeField] AudioClip[] loseClips;
+    [SerializeField] AudioClip[] candlesOutClips;       // a gust, when the candles go out
+    [SerializeField] AudioClip[] candlesBrighterClips; //flare when they get brighter
+
 
     [Header("Move quality")]
     [SerializeField] AudioClip[] bestMoveClips;
@@ -41,7 +44,9 @@ public class ChessAudio : MonoBehaviour
     public void PlayCheck() => Play(checkClips);
     public void PlayWin() => Play(winClips);
     public void PlayLose() => Play(loseClips);
-
+    public void PlayCandlesOut() => Play(candlesOutClips);
+    public void PlayCandlesBrighter() => Play(candlesBrighterClips);
+    
     public void PlayJudgement(MoveQuality quality)
     {
         if (quality == MoveQuality.Best) Play(bestMoveClips);
