@@ -26,6 +26,11 @@ public class ChessAudio : MonoBehaviour
     [SerializeField] AudioClip[] blunderClips;   // plays for mistakes and blunders
     [SerializeField] AudioClip[] boardTurnClips;
 
+    [Header("Cheat items")]
+    [SerializeField] AudioClip[] cheatHoverClips;
+    [SerializeField] AudioClip[] cheatUseClips;
+    [SerializeField] AudioClip[] cheatDeniedClips;      // when you click one that can't be used right now
+
     [Tooltip("Random pitch change per sound. 0 = always the same.")]
     [SerializeField] float pitchVariation = 0.05f;
 
@@ -46,6 +51,9 @@ public class ChessAudio : MonoBehaviour
     public void PlayLose() => Play(loseClips);
     public void PlayCandlesOut() => Play(candlesOutClips);
     public void PlayCandlesBrighter() => Play(candlesBrighterClips);
+    public void PlayCheatHover() => Play(cheatHoverClips);
+    public void PlayCheatUse() => Play(cheatUseClips);
+    public void PlayCheatDenied() => Play(cheatDeniedClips);
     
     public void PlayJudgement(MoveQuality quality)
     {

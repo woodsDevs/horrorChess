@@ -121,7 +121,7 @@ Texture2D:
     serializedVersion: 2
     Hash: 00000000000000000000000000000000
   m_IsAlphaChannelOptional: 0
-  serializedVersion: 3
+  serializedVersion: 4
   m_Width: 1
   m_Height: 1
   m_CompleteImageSize: 1
@@ -237,17 +237,17 @@ MonoBehaviour:
   m_FontFeatureTable:
     m_MultipleSubstitutionRecords: []
     m_LigatureSubstitutionRecords:
-    - m_ComponentGlyphIDs: 140000001200000015000000
+    - m_ComponentGlyphIDs: 140000001200000015000000u
       m_LigatureGlyphID: 125
-    - m_ComponentGlyphIDs: 140000001200000016000000
+    - m_ComponentGlyphIDs: 140000001200000016000000u
       m_LigatureGlyphID: 432
-    - m_ComponentGlyphIDs: 140000001200000017000000
+    - m_ComponentGlyphIDs: 140000001200000017000000u
       m_LigatureGlyphID: 124
-    - m_ComponentGlyphIDs: 14000000a701000015000000
+    - m_ComponentGlyphIDs: 14000000a701000015000000u
       m_LigatureGlyphID: 125
-    - m_ComponentGlyphIDs: 14000000a701000016000000
+    - m_ComponentGlyphIDs: 14000000a701000016000000u
       m_LigatureGlyphID: 432
-    - m_ComponentGlyphIDs: 14000000a701000017000000
+    - m_ComponentGlyphIDs: 14000000a701000017000000u
       m_LigatureGlyphID: 124
     m_GlyphPairAdjustmentRecords:
     - m_FirstAdjustmentRecord:

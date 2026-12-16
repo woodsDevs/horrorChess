@@ -40,7 +40,7 @@ public class ChessGame : MonoBehaviour
 
     [Header("Game settings")]
     [SerializeField] bool playerIsWhite = true;
-    [Range(0, 20)] [SerializeField] int skillLevel = 5;
+    [Range(200,3200)] [SerializeField] int botRating = 800;
     [SerializeField] int engineThinkTimeMs = 500;
     [SerializeField] float aiExtraDelayMax = 1.2f; // makes the AI feel like it is "thinking"
     [SerializeField] float aiExtraDelayMin = 0.2f; // adds variation to the AI's response time, so it doesn't always move at the same speed\
@@ -98,6 +98,10 @@ public class ChessGame : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
 
     public event System.Action<MoveQuality, int, string> MoveJudged;
+//cheat items
+    int undoCount;
+    public bool CanUseCheat => !inputLocked && !gameOver;
+
 
     void Start()
     {
@@ -124,7 +128,6 @@ public class ChessGame : MonoBehaviour
 
     void OnEngineReady()
     {
-        engine.SetSkillLevel(skillLevel);
         engineReady = true; //know when to switch board
         BeginWhenReady();
     }
@@ -260,7 +263,7 @@ public class ChessGame : MonoBehaviour
     IEnumerator AiTurn()
     {
         string bestMove = null;
-        engine.GetBestMove(moveHistory, engineThinkTimeMs, move => bestMove = move);
+        engine.GetMoveForRating(moveHistory, botRating, engineThinkTimeMs, move => bestMove = move);
 
         while (bestMove == null) yield return null; // wait for Stockfish to answer
 
@@ -600,9 +603,13 @@ public class ChessGame : MonoBehaviour
 
     void JudgePlayerMove(string playedMove)
     {
+         int version = undoCount;   // remember which "timeline" this move belongs to
+         
         // Answers arrive in the order requested, so the "before" result is already stored.
         analyzer.Analyze(moveHistory, analysisThinkTimeMs, (bestReply, evalAfter) =>
         {
+             if (version != undoCount) return;   // that move was undone before the answer arrived
+
             int loss = MoveJudge.CentipawnLoss(evalBeforeMove, evalAfter, playerIsWhite);
             MoveQuality quality = (playedMove == bestMoveBeforeMove) ? MoveQuality.Best : MoveJudge.Classify(loss);
 
@@ -610,6 +617,116 @@ public class ChessGame : MonoBehaviour
             audioFx.PlayJudgement(quality);
             MoveJudged?.Invoke(quality, loss, bestMoveBeforeMove);
         });
+    }
+    //====== CHEATS ========
+    // Called by CheatItem. Returns false if the cheat can't be used right now,
+    // so the item isn't used up.
+    public bool TryUseCheat(CheatType cheat)
+    {
+        if (!CanUseCheat) return false;
+
+        switch (cheat)
+        {
+            case CheatType.UndoTurn:
+                if (moveHistory.Count < 2) return false;   // nothing to take back yet
+                StartCoroutine(UndoTurn());
+                return true;
+
+            // case CheatType.Something: ... add new cheats here
+        }
+        return false;
+    }
+
+    IEnumerator UndoTurn()
+    {
+        inputLocked = true;
+        Deselect();
+        ResetLifts();
+        undoCount++;   // late judgements of the undone moves are ignored
+
+        // Forget the last two moves: yours and Death's reply.
+        moveHistory.RemoveRange(moveHistory.Count - 2, 2);
+
+        // Tear the board down and rebuild it from the moves that are left.
+        foreach (ChessPiece piece in board)
+        {
+            if (piece != null) Destroy(piece.view);
+        }
+        System.Array.Clear(board, 0, board.Length);
+        if (capturedTray != null) capturedTray.Clear();
+
+        SpawnStartingPosition();
+        foreach (string move in moveHistory) ReplayMove(move);
+
+        // The pieces re-appear instead of just snapping into place.
+        foreach (ChessPiece piece in board)
+        {
+            if (piece != null) StartCoroutine(PopIn(piece.view.transform));
+        }
+        yield return new WaitForSeconds(0.35f);
+
+        StartTurn();   // it is the player's turn again
+    }
+
+    // Plays a move on the data and snaps the models into place, with no animation or effects.
+    void ReplayMove(string move)
+    {
+        int fromFile = move[0] - 'a';
+        int fromRank = move[1] - '1';
+        int toFile = move[2] - 'a';
+        int toRank = move[3] - '1';
+
+        ChessPiece mover = board[fromFile, fromRank];
+        ChessPiece captured = board[toFile, toRank];
+
+        // En passant
+        if (mover.type == PieceType.Pawn && fromFile != toFile && captured == null)
+        {
+            captured = board[toFile, fromRank];
+            board[toFile, fromRank] = null;
+        }
+
+        // Castling: the rook comes across too
+        if (mover.type == PieceType.King && Mathf.Abs(toFile - fromFile) == 2)
+        {
+            bool kingside = toFile > fromFile;
+            int rookFromFile = kingside ? 7 : 0;
+            int rookToFile = kingside ? 5 : 3;
+
+            ChessPiece rook = board[rookFromFile, fromRank];
+            MovePieceOnBoard(rook, rookToFile, fromRank);
+            rook.view.transform.position = SquareToWorld(rookToFile, fromRank);
+        }
+
+        MovePieceOnBoard(mover, toFile, toRank);
+        mover.view.transform.position = SquareToWorld(toFile, toRank);
+
+        if (captured != null)
+        {
+            Destroy(captured.view);
+            if (capturedTray != null) capturedTray.Add(captured.type, captured.isWhite, GetPrefab(captured.type, captured.isWhite));
+        }
+
+        // Promotion
+        if (move.Length == 5)
+        {
+            bool isWhite = mover.isWhite;
+            Destroy(mover.view);
+            SpawnPiece(PromotionType(move[4]), isWhite, toFile, toRank);
+        }
+    }
+
+    IEnumerator PopIn(Transform piece)
+    {
+        const float seconds = 0.35f;
+        Vector3 fullScale = piece.localScale;
+        for (float time = 0f; time < seconds; time += Time.deltaTime)
+        {
+            if (piece == null) yield break;
+            piece.localScale = fullScale * Mathf.SmoothStep(0f, 1f, time / seconds);
+            yield return null;
+        }
+        if (piece != null) piece.localScale = fullScale;
     }
 
     //====== Blood and game over rules======

@@ -17,6 +17,8 @@ public class CapturedTray : MonoBehaviour
     [SerializeField] int piecesPerRow = 8;
     [SerializeField] float popInSeconds = 0.25f;
 
+
+    readonly List<GameObject> spawned = new List<GameObject>();
     // What has been taken so far, in capture order. Handy for a material score later.
     public List<PieceType> CapturedWhite = new List<PieceType>();
     public List<PieceType> CapturedBlack = new List<PieceType>();
@@ -36,8 +38,21 @@ public class CapturedTray : MonoBehaviour
                      + tray.forward * ((index / piecesPerRow) * spacing);
 
         GameObject copy = Instantiate(prefab, slot, tray.rotation);
+        spawned.Add(copy);
         Vector3 finalScale = prefab.transform.localScale * pieceScale;
         StartCoroutine(PopIn(copy.transform, finalScale));
+    }
+
+    // Empties the tray, for example before the board is rebuilt after an undo.
+    public void Clear()
+    {
+        foreach (GameObject copy in spawned)
+        {
+            if (copy != null) Destroy(copy);
+        }
+        spawned.Clear();
+        CapturedWhite.Clear();
+        CapturedBlack.Clear();
     }
 
     IEnumerator PopIn(Transform piece, Vector3 finalScale)

@@ -24,6 +24,16 @@ public class StockfishEngine
 
     }
 
+    // One of the moves Stockfish suggested, and how good it thinks it is (centipawns).
+    struct Candidate
+    {
+        public string move;
+        public int score;
+    }
+
+    // A mate counts as this many centipawns, so a "mate in 1" doesn't drown out everything else.
+    const int ScoreCap = 1000;
+
     readonly string executablePath;
     Process process;
     Thread readerThread;
@@ -33,6 +43,11 @@ public class StockfishEngine
 
     Waiting waiting = Waiting.Nothing;//init waiting to nothing, we are not waiting for anything yet
     readonly List<string> legalMovesBuffer = new List<string>(); //buffer for legal moves, we will return this to the client when ready\
+
+    // used by GetMoveForRating
+    readonly Dictionary<int, Candidate> candidates = new Dictionary<int, Candidate>(); //rank (1 = best) -> move and score
+    readonly Random random = new Random();
+    float pickTemperature; // 0 = play Stockfish's own best move, higher = pick more randomly among the candidates
 
     //Action stores methods as variables, allowing us to call them later, this is how we return data to the client
     Action onReady;
@@ -146,6 +161,34 @@ public class StockfishEngine
     }
 
     /// <summary>
+    /// Asks for a move that a player of the given rating (200 to 3200) might play, returns it via callback.
+    /// High ratings use Stockfish's own handicap. Low ratings search shallowly, score every legal move,
+    /// and pick one by weighted chance, so the bot makes believable mistakes. See BotRating.
+    /// </summary>
+    /// <param name="moveHistory">List of all prior moves</param>
+    /// <param name="rating">200 (beginner) to 3200 (full strength)</param>
+    /// <param name="thinkTimeMs">Thinking time, used for ratings of 1400 and up</param>
+    /// <param name="callback">our action callback</param>
+    public void GetMoveForRating(List<string> moveHistory, int rating, int thinkTimeMs, Action<string> callback)
+    {
+        if (!BeginRequest(Waiting.Candidates)) return;
+        onBestMove = callback;
+        candidates.Clear();
+
+        BotSettings settings = BotRating.For(rating);
+        pickTemperature = settings.Temperature;
+
+        // Skill Level would add its own handicap on top of ours, so always put it back to full.
+        Send("setoption name Skill Level value 20");
+        Send("setoption name UCI_LimitStrength value " + (settings.UseEloLimit ? "true" : "false"));
+        if (settings.UseEloLimit) Send("setoption name UCI_Elo value " + settings.Elo);
+        Send("setoption name MultiPV value " + settings.MultiPv);
+
+        Send(PositionCommand(moveHistory));
+        Send(settings.SearchDepth > 0 ? "go depth " + settings.SearchDepth : "go movetime " + thinkTimeMs);
+    }
+
+    /// <summary>
     /// used when there are no legal moves: in check = checkmate, not in check = stalemate
     /// </summary>
     /// <param name="moveHistory">List of all prior moves</param>
@@ -239,7 +282,72 @@ public class StockfishEngine
                     onCheckInfo?.Invoke(inCheck);
                 }
                 break;
-               
+            case Waiting.Candidates:
+                if (line.StartsWith("info "))
+                {
+                    ReadCandidateLine(line);
+                }
+                else if (line.StartsWith("bestmove"))
+                {
+                    waiting = Waiting.Nothing;
+                    onBestMove?.Invoke(ChooseMove(line));
+                }
+                break;
         }
+    }
+
+    // ===== Picking a move for a rating =====
+
+    // Reads a line like "info depth 2 multipv 3 score cp 31 ... pv e2e4 e7e5" and remembers
+    // the move and score for that rank. Later lines are deeper searches, so they replace earlier ones.
+    void ReadCandidateLine(string line)
+    {
+        if (line.Contains("lowerbound") || line.Contains("upperbound")) return;
+
+        string[] tokens = line.Split(' ');
+        int multipvAt = Array.IndexOf(tokens, "multipv");
+        int scoreAt = Array.IndexOf(tokens, "score");
+        int pvAt = Array.IndexOf(tokens, "pv");
+        if (multipvAt < 0 || scoreAt < 0 || pvAt < 0) return;
+        if (multipvAt + 1 >= tokens.Length || scoreAt + 2 >= tokens.Length || pvAt + 1 >= tokens.Length) return;
+
+        if (!int.TryParse(tokens[multipvAt + 1], out int rank)) return;
+        if (!int.TryParse(tokens[scoreAt + 2], out int value)) return;
+
+        int score;
+        if (tokens[scoreAt + 1] == "cp") score = value;
+        else score = value > 0 ? ScoreCap : -ScoreCap;   // "score mate N"
+        score = Math.Max(-ScoreCap, Math.Min(ScoreCap, score));
+
+        candidates[rank] = new Candidate { move = tokens[pvAt + 1], score = score };
+    }
+
+    // Stockfish's own pick for strong bots. For weak bots, a weighted dice roll over every candidate:
+    // a move that is 100 centipawns worse than the best gets exp(-100 / temperature) times the weight.
+    string ChooseMove(string bestMoveLine)
+    {
+        string[] parts = bestMoveLine.Split(' ');
+        string best = parts.Length > 1 ? parts[1] : null;
+
+        if (pickTemperature <= 0f || candidates.Count < 2) return best;
+
+        int topScore = int.MinValue;
+        foreach (Candidate c in candidates.Values) topScore = Math.Max(topScore, c.score);
+
+        double total = 0;
+        foreach (Candidate c in candidates.Values) total += Weight(c.score, topScore);
+
+        double roll = random.NextDouble() * total;
+        foreach (Candidate c in candidates.Values)
+        {
+            roll -= Weight(c.score, topScore);
+            if (roll <= 0) return c.move;
+        }
+        return best;
+    }
+
+    double Weight(int score, int topScore)
+    {
+        return Math.Exp((score - topScore) / (double)pickTemperature);
     }
 }
