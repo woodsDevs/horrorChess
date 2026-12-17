@@ -3,8 +3,9 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Add one entry for every cheat you build. ChessGame.TryUseCheat decides what each one does.
-public enum CheatType { UndoTurn }
+// Add one entry for every cheat you build. ChessGame.ApplyCheat decides what each one does.
+// The NAMES are saved on disk, so don't rename an entry after players have unlocked it.
+public enum CheatType { UndoTurn, ShowBestMove, Transfusion }
 
 // Put this on every cheat item beside the board.
 //   Hover: the item floats and shows what it does.
@@ -14,7 +15,8 @@ public enum CheatType { UndoTurn }
 // Setup per item:
 //   Parent (this script + a Collider, slightly larger than the model)
 //   └ Model (drag into "Visual", it is the part that floats and shrinks)
-//   └ Label (optional world-space TextMeshPro text, drag into "Label")
+//   └ Title (optional world-space TextMeshPro text, drag into "Title Label")
+//   └ Description (optional second TextMeshPro text, drag into "Description Label")
 // The collider stays on the parent so it doesn't move while the model floats. Otherwise the
 // item would flicker between hovered and not hovered at its edges.
 public class CheatItem : MonoBehaviour
@@ -27,12 +29,14 @@ public class CheatItem : MonoBehaviour
     [Header("References")]
     [Tooltip("Found automatically if left empty.")]
     [SerializeField] ChessGame game;
-    [Tooltip("Optional.")]
+    [Tooltip("Optional. Found automatically if left empty.")]
     [SerializeField] ChessAudio audioFx;
     [Tooltip("The model. It floats, spins and shrinks; this object and its collider stay put.")]
     [SerializeField] Transform visual;
-    [Tooltip("Optional. A world-space TextMeshPro (3D) text that shows the title and description while hovering.")]
-    [SerializeField] TMP_Text label;
+    [Tooltip("Optional. A world-space TextMeshPro (3D) text for the title. Give it the bigger font size.")]
+    [SerializeField] TMP_Text titleLabel;
+    [Tooltip("Optional. A second world-space TextMeshPro (3D) text for the description. Give it a smaller font size.")]
+    [SerializeField] TMP_Text descriptionLabel;
     [Tooltip("Found automatically (Main Camera) if left empty.")]
     [SerializeField] Camera cam;
     [SerializeField] LayerMask hoverMask = ~0;
@@ -52,6 +56,8 @@ public class CheatItem : MonoBehaviour
     [Tooltip("Optional. Smoke or sparks created when it is used.")]
     [SerializeField] GameObject useEffectPrefab;
 
+    public CheatType Cheat => cheat;
+
     Vector3 visualRestPosition;
     Vector3 visualRestScale;
     float hover;          // 0 = resting, 1 = fully floating
@@ -59,11 +65,18 @@ public class CheatItem : MonoBehaviour
     bool wasHovered;
     bool used;
 
-    [System.Obsolete]
     void Start()
     {
         if (cam == null) cam = Camera.main;
         if (game == null) game = FindFirstObjectByType<ChessGame>();
+        if (audioFx == null) audioFx = FindFirstObjectByType<ChessAudio>();
+
+        // Not unlocked, not brought on this run, or already used: this item isn't part of the run.
+        if (game != null && !game.IsCheatAvailable(cheat))
+        {
+            gameObject.SetActive(false);
+            return;
+        }
 
         if (GetComponent<Collider>() == null)
             Debug.LogError("CheatItem: " + name + " needs a Collider on the same object, or it can't be hovered.", this);
@@ -77,10 +90,15 @@ public class CheatItem : MonoBehaviour
         visualRestPosition = visual.localPosition;
         visualRestScale = visual.localScale;
 
-        if (label != null)
+        if (titleLabel != null)
         {
-            label.text = "<b>" + title + "</b>\n" + description;
-            label.alpha = 0f;
+            titleLabel.text = title;
+            titleLabel.alpha = 0f;
+        }
+        if (descriptionLabel != null)
+        {
+            descriptionLabel.text = description;
+            descriptionLabel.alpha = 0f;
         }
     }
 
@@ -103,7 +121,7 @@ public class CheatItem : MonoBehaviour
                              + Vector3.right * denyShake;
         visual.localScale = visualRestScale * Mathf.Lerp(1f, hoverScale, eased);
 
-        UpdateLabel(hovered, dt);
+        UpdateLabels(hovered, dt);
 
         if (hovered && Mouse.current.leftButton.wasPressedThisFrame) Click();
     }
@@ -115,12 +133,24 @@ public class CheatItem : MonoBehaviour
         return hit.collider.transform.IsChildOf(transform);
     }
 
-    void UpdateLabel(bool hovered, float dt)
+    void UpdateLabels(bool hovered, float dt)
     {
-        if (label == null) return;
+        float target = hovered ? 1f : 0f;
+        FadeLabel(titleLabel, target, labelFadeSpeed * dt);
+        FadeLabel(descriptionLabel, target, labelFadeSpeed * dt);
+    }
 
-        label.alpha = Mathf.MoveTowards(label.alpha, hovered ? 1f : 0f, labelFadeSpeed * dt);
-        label.transform.rotation = cam.transform.rotation;   // always readable
+    void FadeLabel(TMP_Text text, float target, float step)
+    {
+        if (text == null) return;
+
+        text.alpha = Mathf.MoveTowards(text.alpha, target, step);
+        text.transform.rotation = cam.transform.rotation;   // always readable
+    }
+
+    void SetLabelAlpha(TMP_Text text, float alpha)
+    {
+        if (text != null) text.alpha = alpha;
     }
 
     void Click()
@@ -168,7 +198,10 @@ public class CheatItem : MonoBehaviour
             visual.localPosition = startPosition + Vector3.up * (useRise * Mathf.SmoothStep(0f, 1f, k));
             visual.localScale = startScale * scale;
             visual.Rotate(0f, useSpinSpeed * Time.unscaledDeltaTime, 0f, Space.Self);
-            if (label != null) label.alpha = Mathf.Max(0f, 1f - k * 4f);
+
+            float labelAlpha = Mathf.Max(0f, 1f - k * 4f);
+            SetLabelAlpha(titleLabel, labelAlpha);
+            SetLabelAlpha(descriptionLabel, labelAlpha);
 
             yield return null;
         }

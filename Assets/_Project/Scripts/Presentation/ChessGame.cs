@@ -79,6 +79,11 @@ public class ChessGame : MonoBehaviour
     [SerializeField] float bloodGainPerValue = 3f; // how much blood is gained per centipawn of advantage, after judgement
     [SerializeField] float bloodLossPerValue = 5f; // how much blood is lost per centipawn of disadvantage, after judgement
 
+    [Header("Cheats")]
+    [Tooltip("Optional. If empty, every cheat is allowed.")]
+    [SerializeField] CheatInventory cheats;
+    [SerializeField] float transfusionAmount = 30f;
+    int bestMovePly = -1;   // which move number the best-move analysis belongs to
 
     [Header("Extras")]
     [SerializeField] ChessAudio audioFx;
@@ -594,10 +599,12 @@ public class ChessGame : MonoBehaviour
     }
     void AnalyzeBeforePlayerMove()
     {
+        int ply = moveHistory.Count;   // which position this analysis is for
         analyzer.Analyze(moveHistory, analysisThinkTimeMs, (bestMove, eval) =>
         {
             bestMoveBeforeMove = bestMove;
             evalBeforeMove = eval;
+            bestMovePly = ply;
         });
     }
 
@@ -621,10 +628,23 @@ public class ChessGame : MonoBehaviour
     //====== CHEATS ========
     // Called by CheatItem. Returns false if the cheat can't be used right now,
     // so the item isn't used up.
-    public bool TryUseCheat(CheatType cheat)
-    {
-        if (!CanUseCheat) return false;
+// Is this cheat unlocked, brought on this run, and not used yet? (With no inventory assigned, everything is allowed.)
+public bool IsCheatAvailable(CheatType cheat) => cheats == null || cheats.IsAvailable(cheat);
 
+// Called by CheatItem. Returns false if the cheat can't be used right now,
+// so the item isn't used up.
+public bool TryUseCheat(CheatType cheat)
+{
+    if (!CanUseCheat || !IsCheatAvailable(cheat)) return false;
+    if (!ApplyCheat(cheat)) return false;
+
+    if (cheats != null) cheats.MarkUsed(cheat);
+    return true;
+}
+
+    // What each cheat does. Return false if it can't work right now.
+    bool ApplyCheat(CheatType cheat)
+    {
         switch (cheat)
         {
             case CheatType.UndoTurn:
@@ -632,9 +652,29 @@ public class ChessGame : MonoBehaviour
                 StartCoroutine(UndoTurn());
                 return true;
 
+            case CheatType.ShowBestMove:
+                return ShowBestMove();
+
+            case CheatType.Transfusion:
+                if (blood == null || blood.Normalized >= 1f) return false;   // already full
+                blood.Restore(transfusionAmount);
+                return true;
+
             // case CheatType.Something: ... add new cheats here
         }
         return false;
+    }
+
+    // Marks the two squares of the best move. Only if the analysis is for THIS position.
+    bool ShowBestMove()
+    {
+        bool known = bestMovePly == moveHistory.Count && legalMoves.Contains(bestMoveBeforeMove);
+        if (!known) return false;   // still thinking: try again in a moment
+
+        Deselect();
+        markers.Add(CreateMarker(bestMoveBeforeMove[0] - 'a', bestMoveBeforeMove[1] - '1'));   // from
+        markers.Add(CreateMarker(bestMoveBeforeMove[2] - 'a', bestMoveBeforeMove[3] - '1'));   // to
+        return true;
     }
 
     IEnumerator UndoTurn()
