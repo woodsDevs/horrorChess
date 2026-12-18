@@ -1374,7 +1374,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 88c5fe09b19d8a043ab16c4f10df1527, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1414,13 +1414,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 519583903}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.17, y: 3.36, z: -13.45}
-  m_LocalScale: {x: 10, y: 10, z: 10}
+  m_LocalRotation: {x: -0, y: 0.6063881, z: -0, w: 0.7951689}
+  m_LocalPosition: {x: 0.17, y: 6.86, z: -13.45}
+  m_LocalScale: {x: 9.498199, y: 9.498199, z: 9.498199}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 74.658, z: 0}
 --- !u!1 &527612853
 GameObject:
   m_ObjectHideFlags: 0
@@ -2492,10 +2492,16 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 52726f84517470541959cd84b8813a50, type: 3}
   blunderClips:
   - {fileID: 8300000, guid: 3fb6f0243b784bf40a5a95c4410481f3, type: 3}
-  boardTurnClips: []
-  cheatHoverClips: []
-  cheatUseClips: []
-  cheatDeniedClips: []
+  boardTurnClips:
+  - {fileID: 8300000, guid: d7774ddcf9b94b14697c07de638ebd90, type: 3}
+  cheatHoverClips:
+  - {fileID: 8300000, guid: c4fa8c5e6dc2bd346b66c3a799abda1a, type: 3}
+  - {fileID: 8300000, guid: 2954f8b8fbf38c64883c42ddface74db, type: 3}
+  - {fileID: 8300000, guid: f761a0113d2d3ef42a6a2ef4a4b6d494, type: 3}
+  cheatUseClips:
+  - {fileID: 8300000, guid: 85ba1918496bb904d9824f03cab7ee3a, type: 3}
+  cheatDeniedClips:
+  - {fileID: 8300000, guid: 441a132f872d63e4ea887476603d14b5, type: 3}
   pitchVariation: 0.12
 --- !u!82 &1528247062
 AudioSource:
