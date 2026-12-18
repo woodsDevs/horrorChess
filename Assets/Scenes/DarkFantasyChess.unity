@@ -723,8 +723,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -363, y: 16}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchoredPosition: {x: -182.51373, y: 44.024536}
+  m_SizeDelta: {x: 158.1724, y: 39.5431}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &185187745
 MonoBehaviour:
@@ -839,7 +839,7 @@ GameObject:
   - component: {fileID: 330161110}
   - component: {fileID: 330161109}
   m_Layer: 5
-  m_Name: Canvas
+  m_Name: UI
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1230,8 +1230,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1000, y: 300}
+  m_AnchoredPosition: {x: 104.569, y: 31.3708}
+  m_SizeDelta: {x: 790.8618, y: 237.2585}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &416471352
 MonoBehaviour:
@@ -2499,9 +2499,10 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 2954f8b8fbf38c64883c42ddface74db, type: 3}
   - {fileID: 8300000, guid: f761a0113d2d3ef42a6a2ef4a4b6d494, type: 3}
   cheatUseClips:
-  - {fileID: 8300000, guid: 85ba1918496bb904d9824f03cab7ee3a, type: 3}
+  - {fileID: 8300000, guid: 336949093ab30414eb422592d0765ff7, type: 3}
+  - {fileID: 8300000, guid: 63315be462b91704698eb9e394a75a55, type: 3}
   cheatDeniedClips:
-  - {fileID: 8300000, guid: 441a132f872d63e4ea887476603d14b5, type: 3}
+  - {fileID: 8300000, guid: 8c329746a4bb0b74e80d70f023a146e1, type: 3}
   pitchVariation: 0.12
 --- !u!82 &1528247062
 AudioSource:
@@ -2794,8 +2795,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1000, y: 300}
+  m_AnchoredPosition: {x: 104.569, y: 31.3708}
+  m_SizeDelta: {x: 790.8618, y: 237.2585}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1756204751
 MonoBehaviour:
@@ -3006,8 +3007,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1000, y: 300}
+  m_AnchoredPosition: {x: 104.569, y: 31.3708}
+  m_SizeDelta: {x: 790.8618, y: 237.2585}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1886951152
 MonoBehaviour:
