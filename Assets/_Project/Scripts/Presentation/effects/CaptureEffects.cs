@@ -154,7 +154,7 @@ public class CaptureEffects : MonoBehaviour
     // No colliders or rigidbodies needed.
     IEnumerator FlyShard(Transform shard, Vector3 velocity, float floorY)
     {
-        float lifetime = Random.Range(0.9f, 1.5f);
+        float lifetime = Random.Range(0.9f, 1.7f);
         Vector3 startScale = shard.localScale;
         Vector3 spin = Random.insideUnitSphere * 540f;
         float time = 0f;

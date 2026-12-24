@@ -2344,6 +2344,7 @@ GameObject:
   - component: {fileID: 1528247063}
   - component: {fileID: 1528247064}
   - component: {fileID: 1528247065}
+  - component: {fileID: 1528247066}
   m_Layer: 0
   m_Name: ChessGame
   m_TagString: Untagged
@@ -2421,6 +2422,7 @@ MonoBehaviour:
   bloodLossPerValue: 5
   cheats: {fileID: 1528247065}
   transfusionAmount: 30
+  ladder: {fileID: 1528247066}
   audioFx: {fileID: 1528247061}
   capturedTray: {fileID: 1528247063}
   analysisThinkTimeMs: 300
@@ -2648,6 +2650,60 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CheatInventory
   maxSelected: 3
+--- !u!114 &1528247066
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1528247057}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b4256f05924a664abad4a789a603dec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TierLadder
+  cheats: {fileID: 1528247065}
+  tiers:
+  - name: Martin
+    rating: 200
+    givesReward: 1
+    reward: 0
+    introLine: poop
+  - name: Jynxzi
+    rating: 500
+    givesReward: 1
+    reward: 1
+    introLine: 
+  - name: Sevro
+    rating: 800
+    givesReward: 1
+    reward: 2
+    introLine: 
+  - name: Mustang
+    rating: 1100
+    givesReward: 0
+    reward: 0
+    introLine: 
+  - name: Victra
+    rating: 1400
+    givesReward: 0
+    reward: 0
+    introLine: 
+  - name: Roque
+    rating: 1800
+    givesReward: 0
+    reward: 0
+    introLine: 
+  - name: Darrow
+    rating: 2200
+    givesReward: 0
+    reward: 0
+    introLine: 
+  - name: Death
+    rating: 3200
+    givesReward: 0
+    reward: 0
+    introLine: 
 --- !u!1 &1624531103
 GameObject:
   m_ObjectHideFlags: 0

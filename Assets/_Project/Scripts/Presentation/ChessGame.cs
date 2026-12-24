@@ -85,10 +85,14 @@ public class ChessGame : MonoBehaviour
     [SerializeField] float transfusionAmount = 30f;
     int bestMovePly = -1;   // which move number the best-move analysis belongs to
 
+    [Header("Tiers")]
+    [SerializeField] TierLadder ladder;   // decides death rating
+
     [Header("Extras")]
     [SerializeField] ChessAudio audioFx;
     [SerializeField] CapturedTray capturedTray;
     [SerializeField] int analysisThinkTimeMs = 300;
+
 
     StockfishAnalyzer analyzer;
     int evalBeforeMove;            // evaluation just before the player's move (White's point of view)
@@ -111,6 +115,7 @@ public class ChessGame : MonoBehaviour
     void Start()
     {
         if (cam == null) cam = Camera.main;
+        if (ladder != null) botRating = ladder.CurrentTier.rating;
         SpawnStartingPosition();
         StartCoroutine(TurnBoardToPlayer());
 
@@ -813,6 +818,11 @@ public bool TryUseCheat(CheatType cheat)
     {
         audioFx.PlayWin();
         audioFx.PlayCandlesBrighter();
+        if (ladder != null)
+        {
+            CheatType? learned = ladder.CompleteCurrent();
+            if (learned.HasValue) Debug.Log("You learned a new cheat: " + learned.Value);
+        }
         if (candles != null) candles.BurnBrighter();
     }
 

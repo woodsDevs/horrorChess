@@ -123,8 +123,8 @@ public class CheatInventory : MonoBehaviour
     }
 
     // ---------- Testing ----------
-    // Right-click the component in the Inspector. Do this in EDIT mode, before pressing Play.
-
+    // Right-click the component in the Inspector
+    
     [ContextMenu("Testing: unlock everything and bring the first cheats")]
     void TestUnlockEverything()
     {
