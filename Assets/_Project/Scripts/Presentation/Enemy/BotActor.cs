@@ -71,6 +71,8 @@ public class BotActor : MonoBehaviour
     // The enemy lunges at the player. Pass the camera as the target.
     public IEnumerator JumpScare(Transform target)
     {
+        Debug.Log("JumpScare called", this);
+        
         if (target != null) transform.rotation = Quaternion.LookRotation(target.position - transform.position);
 
         if (animator != null)
@@ -102,6 +104,8 @@ public class BotActor : MonoBehaviour
 
         // Stay there, in the player's face, for the rest of the time.
         yield return new WaitForSeconds(Mathf.Max(0f, jumpScareSeconds - lunge));
+        transform.position = start;
+        transform.localScale = startScale;
     }
 
     // Runs apply(0..1) smoothly over the given time.

@@ -119,6 +119,8 @@ public class ChessGame : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
 
     public event System.Action<MoveQuality, int, string> MoveJudged;
+
+    public event System.Action<Vector3> PieceCaptured;   // one of the player's pieces was taken
 //cheat items
     int undoCount;
     public bool CanUseCheat => !inputLocked && !gameOver;
@@ -490,6 +492,7 @@ public class ChessGame : MonoBehaviour
 
         if (captured != null)
         {
+            if (captured.isWhite == playerIsWhite) PieceCaptured?.Invoke(captured.view.transform.position + boardOrigin.up * 0.2f); //log the origin of capture
             audioFx.PlayCapture();   // starts together with the smoke, shards and shake
             if (captureEffects != null) yield return captureEffects.Play(captured.view);
             else Destroy(captured.view);
