@@ -10,6 +10,8 @@ public class CheatShelf : MonoBehaviour
     [Tooltip("Where the brought cheats stand, in order. Put them left and right of the board.")]
     [SerializeField] Transform[] slots;
 
+    CheatItem[] placed;   // what stands in each slot (empty = nothing)
+
     void Start()
     {
         if (inventory == null)
@@ -18,11 +20,22 @@ public class CheatShelf : MonoBehaviour
             return;
         }
 
-        int slot = 0;
+        placed = new CheatItem[slots.Length];
+        Refresh();
+    }
+
+    // Puts any brought cheat that isn't on the shelf yet into a free slot. Safe to call any time:
+    // after a new cheat is learned, or when a new match brings used cheats back.
+    public void Refresh()
+    {
+        if (inventory == null || placed == null) return;
+
         foreach (CheatType cheat in inventory.Selected)
         {
-            if (slot >= slots.Length) break;
-            if (!inventory.IsAvailable(cheat)) continue;
+            if (!inventory.IsAvailable(cheat) || IsOnShelf(cheat)) continue;
+
+            int slot = FirstEmptySlot();
+            if (slot < 0) return;   // shelf is full
 
             CheatItem prefab = FindPrefab(cheat);
             if (prefab == null)
@@ -31,9 +44,26 @@ public class CheatShelf : MonoBehaviour
                 continue;
             }
 
-            Instantiate(prefab, slots[slot].position, slots[slot].rotation, slots[slot]);
-            slot++;
+            placed[slot] = Instantiate(prefab, slots[slot].position, slots[slot].rotation, slots[slot]);
         }
+    }
+
+    bool IsOnShelf(CheatType cheat)
+    {
+        foreach (CheatItem item in placed)
+        {
+            if (item != null && item.Cheat == cheat) return true;   // a used-up item is destroyed, so it counts as empty
+        }
+        return false;
+    }
+
+    int FirstEmptySlot()
+    {
+        for (int i = 0; i < placed.Length; i++)
+        {
+            if (placed[i] == null) return i;
+        }
+        return -1;
     }
 
     public CheatItem FindPrefab(CheatType cheat)

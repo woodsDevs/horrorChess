@@ -57,6 +57,12 @@ public class CheatItem : MonoBehaviour
     [SerializeField] GameObject useEffectPrefab;
 
     public CheatType Cheat => cheat;
+    public string Title => title;
+    public string Description => description;
+
+    [Header("Reward showcase")]
+    [Tooltip("How fast the model spins when it is shown as a newly learned cheat.")]
+    [SerializeField] float showcaseSpinSpeed = 90f;
 
     Vector3 visualRestPosition;
     Vector3 visualRestScale;
@@ -64,6 +70,7 @@ public class CheatItem : MonoBehaviour
     float denyShake;      // sideways wobble when the item can't be used
     bool wasHovered;
     bool used;
+    bool showcase;        // true when RewardShowcase is displaying this item instead of the table using it
 
     void Start()
     {
@@ -72,7 +79,7 @@ public class CheatItem : MonoBehaviour
         if (audioFx == null) audioFx = FindFirstObjectByType<ChessAudio>();
 
         // Not unlocked, not brought on this run, or already used: this item isn't part of the run.
-        if (game != null && !game.IsCheatAvailable(cheat))
+        if (!showcase && game != null && !game.IsCheatAvailable(cheat))
         {
             gameObject.SetActive(false);
             return;
@@ -102,8 +109,30 @@ public class CheatItem : MonoBehaviour
         }
     }
 
+    // Used by RewardShowcase: the item just spins and shows its name and description.
+    public void BeginShowcase()
+    {
+        showcase = true;
+        foreach (Collider hitArea in GetComponentsInChildren<Collider>()) hitArea.enabled = false;
+    }
+
+    void UpdateShowcase()
+    {
+        float dt = Time.unscaledDeltaTime;
+        if (visual != null) visual.Rotate(0f, showcaseSpinSpeed * dt, 0f, Space.Self);
+
+        FadeLabel(titleLabel, 1f, labelFadeSpeed * dt);
+        FadeLabel(descriptionLabel, 1f, labelFadeSpeed * dt);
+    }
+
     void Update()
     {
+        if (showcase)
+        {
+            UpdateShowcase();
+            return;
+        }
+
         if (used || Mouse.current == null) return;
 
         bool hovered = PointerIsOverItem();

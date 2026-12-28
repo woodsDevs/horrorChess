@@ -24,6 +24,23 @@ public class BloodMeter : MonoBehaviour
     {
         Current = max * startFraction;
     }
+    // For perks that give more blood: raises the maximum, and the current amount with it.
+    public void IncreaseMax(float amount)
+    {
+        max += amount;
+        if (Current <= 0f) return;
+
+        Current += amount;
+        Changed?.Invoke(Current, amount);
+    }
+
+    // A new match: back to a full meter (including any extra maximum from perks) and alive again.
+    public void Refill()
+    {
+        float before = Current;
+        Current = max * startFraction;
+        if (Current != before) Changed?.Invoke(Current, Current - before);
+    }
 
     public void Lose(float amount) => Change(-amount);
     public void Restore(float amount) => Change(amount);

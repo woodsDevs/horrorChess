@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using TMPro;
+using UnityEditor.VersionControl;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -92,7 +94,17 @@ public class ChessGame : MonoBehaviour
     [SerializeField] ChessAudio audioFx;
     [SerializeField] CapturedTray capturedTray;
     [SerializeField] int analysisThinkTimeMs = 300;
+    [Header("TextDisplay")]
+    [SerializeField] MessageText message;
 
+    [Header("Enemies and rewards")]
+    [SerializeField] EnemyStage enemy;
+    [SerializeField] RewardShowcase showcase;
+    [SerializeField] CheatShelf shelf;
+    [SerializeField] CameraLook cameraLook;                 // shakes the camera during the jump scare
+    [SerializeField] float jumpScareShake = 4f;
+    [SerializeField] float darknessBeforeScare = 1.2f;      // seconds of dark before it strikes
+    [SerializeField] float lingerAfterScare = 1.5f;         // seconds it stays in your face
 
     StockfishAnalyzer analyzer;
     int evalBeforeMove;            // evaluation just before the player's move (White's point of view)
@@ -111,14 +123,14 @@ public class ChessGame : MonoBehaviour
     int undoCount;
     public bool CanUseCheat => !inputLocked && !gameOver;
 
-
     void Start()
     {
         if (cam == null) cam = Camera.main;
         if (ladder != null) botRating = ladder.CurrentTier.rating;
+        
         SpawnStartingPosition();
         StartCoroutine(TurnBoardToPlayer());
-
+        
         string executablePath = Path.Combine(Application.streamingAssetsPath, engineExeName);
         engine = new StockfishEngine(executablePath);
         analyzer = new StockfishAnalyzer(executablePath);
@@ -173,7 +185,7 @@ public class ChessGame : MonoBehaviour
             }
             boardPivot.rotation = start * Quaternion.Euler(0f, 180f, 0f);
         }
-
+        if (enemy != null && ladder != null) yield return enemy.Spawn(ladder.CurrentTier); //spawn new enemy
         boardReady = true;
         BeginWhenReady();
     }
@@ -292,7 +304,11 @@ public class ChessGame : MonoBehaviour
                 bool playerWon = (whiteToMove != playerIsWhite);   // whiteToMove is the side that got mated
                 if (playerWon) PlayerWon(); else PlayerLost();
             } 
-            else Debug.Log("Stalemate! Draw!");
+            else
+            {
+                Debug.Log("Stalemate! Draw!");
+                StartCoroutine(RestartAfterDraw());
+            }
         });
     }
 
@@ -814,23 +830,114 @@ public bool TryUseCheat(CheatType cheat)
         PlayerLost();
     }
 
-    void PlayerWon()
+    void PlayerWon() { StartCoroutine(WinSequence()); }
+    void PlayerLost() { StartCoroutine(LoseSequence()); }
+
+    IEnumerator WinSequence()
     {
+        inputLocked = true;
         audioFx.PlayWin();
         audioFx.PlayCandlesBrighter();
-        if (ladder != null)
-        {
-            CheatType? learned = ladder.CompleteCurrent();
-            if (learned.HasValue) Debug.Log("You learned a new cheat: " + learned.Value);
-        }
         if (candles != null) candles.BurnBrighter();
+
+        // Beating this tier teaches its cheat and opens the next tier.
+        CheatType? learned = null;
+        if (ladder != null) learned = ladder.CompleteCurrent();
+        yield return new WaitForSeconds(0.8f);   // let the win sink in
+
+        // 1. The enemy dies.
+        if (enemy != null)
+        {
+            audioFx.PlayEnemyDeath();
+            yield return enemy.KillCurrent();
+        }
+
+        // 2. The new cheat turns in front of the player until they click.
+        if (learned.HasValue && showcase != null) yield return showcase.Show(learned.Value);
+
+        // 3. The next enemy arrives while the board resets.
+        Coroutine arriving = null;
+        if (enemy != null && ladder != null)
+        {
+            audioFx.PlayEnemyEnter();
+            arriving = StartCoroutine(enemy.Spawn(ladder.CurrentTier));
+        }
+        yield return ResetMatch();
+        if (arriving != null) yield return arriving;
+
+        StartTurn();
     }
 
-    void PlayerLost()
+    IEnumerator LoseSequence()
     {
+        inputLocked = true;
         audioFx.PlayLose();
         audioFx.PlayCandlesOut();
         if (candles != null) candles.BlowOutAll();
+        yield return new WaitForSeconds(darknessBeforeScare);
+
+        // The enemy jumps at the player.
+        audioFx.PlayJumpScare();
+        if (cameraLook != null) cameraLook.Shake(jumpScareShake, 0.7f);
+        if (enemy != null) yield return enemy.JumpScare(cam.transform);
+        yield return new WaitForSeconds(lingerAfterScare);
+
+        // Try again against the same tier, with a fresh enemy.
+        Coroutine arriving = null;
+        if (enemy != null)
+        {
+            EnemyTier tier = ladder != null ? ladder.CurrentTier : null;
+            arriving = StartCoroutine(enemy.Spawn(tier));
+        }
+        yield return ResetMatch();
+        if (arriving != null) yield return arriving;
+
+        StartTurn();
+    }
+
+    // A draw: a short pause, then start again against the same enemy.
+    IEnumerator RestartAfterDraw()
+    {
+        yield return new WaitForSeconds(2f);
+        yield return ResetMatch();
+        StartTurn();
+    }
+
+    // Everything back to a fresh match: board, blood, candles, cheats.
+    IEnumerator ResetMatch()
+    {
+        ClearBoard();
+        moveHistory.Clear();
+        legalMoves.Clear();
+        whiteToMove = true;
+        gameOver = false;
+        undoCount++;          // late judgements from the old match are ignored
+        bestMovePly = -1;
+
+        if (ladder != null) botRating = ladder.CurrentTier.rating;
+        if (blood != null) blood.Refill();
+        if (candles != null) candles.RelightAll();
+        if (cheats != null) cheats.ClearUsed();    // everything you brought is usable again
+        if (shelf != null) shelf.Refresh();        // including the cheat you just learned
+
+        SpawnStartingPosition();
+        foreach (ChessPiece piece in board)
+        {
+            if (piece != null) StartCoroutine(PopIn(piece.view.transform));
+        }
+        yield return new WaitForSeconds(0.5f);
+    }
+
+    void ClearBoard()
+    {
+        Deselect();
+        ResetLifts();
+        foreach (ChessPiece piece in board)
+        {
+            if (piece != null) Destroy(piece.view);
+        }
+        System.Array.Clear(board, 0, board.Length);
+        if (capturedTray != null) capturedTray.Clear();
     }
 
 }

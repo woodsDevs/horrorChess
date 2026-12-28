@@ -71,7 +71,20 @@ public class CandleFlicker : MonoBehaviour
         if (isOut || blowingOut) return;
         StartCoroutine(BlowOutRoutine());
     }
+ // Lights the candle again for a new match.
+    public void Relight()
+    {
+        StopAllCoroutines();   // in case it was in the middle of going out
+        isOut = false;
+        blowingOut = false;
+        fade = 1f;
+        boost = 1f;
+        boostTarget = 1f;
 
+        flameLight.enabled = true;
+        foreach (ParticleSystem flame in flameParticles) flame.Play(true);
+        foreach (GameObject flameObject in flameObjects) flameObject.SetActive(true);
+    }
     IEnumerator BlowOutRoutine()
     {
         blowingOut = true;

@@ -13,6 +13,8 @@ public class EnemyTier
     public bool givesReward = true;
     public CheatType reward;
     [TextArea] public string introLine;   // optional: what Death says before the match
+    [Tooltip("Optional. The enemy that sits across the table for this tier (needs a BotActor). Empty = the stage's default enemy.")]
+    public BotActor enemyPrefab;
 }
 
 // The campaign: a list of tiers from weakest to strongest. Beat one to open the next.
@@ -124,14 +126,14 @@ public class TierLadder : MonoBehaviour
     {
         tiers = new[]
         {
-            Tier("Martin",200, CheatType.UndoTurn),
-            Tier("Jynxzi", 500, CheatType.ShowBestMove),
-            Tier("Sevro", 800, CheatType.Transfusion),
-            Tier("Mustang", 1100),
-            Tier("Victra", 1400),
-            Tier("Roque", 1800),
-            Tier("Darrow", 2200),
-            Tier("Death", 3200),
+            Tier("The Pallbearer",   200, CheatType.UndoTurn),
+            Tier("The Gravedigger",  500, CheatType.ShowBestMove),
+            Tier("The Undertaker",   800, CheatType.Transfusion),
+            Tier("The Reaper",      1100),
+            Tier("The Herald",      1400),
+            Tier("The Warden",      1800),
+            Tier("The Executioner", 2200),
+            Tier("Death Himself",   3200),
         };
     }
 

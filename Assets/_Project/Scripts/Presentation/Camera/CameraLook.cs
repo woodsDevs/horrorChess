@@ -95,4 +95,9 @@ public class CameraLook : MonoBehaviour
         if (amount < deadZone) return 0f;
         return Mathf.Sign(value) * (amount - deadZone) / (1f - deadZone);
     }
+
+    public bool IsLookingAtOpponent()
+    {
+        return lean > 0.5f;
+    }
 }

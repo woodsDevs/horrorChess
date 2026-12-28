@@ -25,7 +25,11 @@ public class CandleController : MonoBehaviour
     {
         foreach (CandleFlicker candle in candles) candle.BurnBrighter(brighterMultiplier);
     }
-
+    // A new match: every candle burns normally again.
+    public void RelightAll()
+    {
+        foreach (CandleFlicker candle in candles) candle.Relight();
+    }
     // Right-click this component in Play mode to try them without finishing a game.
     [ContextMenu("Test: blow out")] void TestBlowOut() => BlowOutAll();
     [ContextMenu("Test: burn brighter")] void TestBrighter() => BurnBrighter();

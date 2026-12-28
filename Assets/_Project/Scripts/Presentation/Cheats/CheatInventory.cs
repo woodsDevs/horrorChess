@@ -85,6 +85,13 @@ public class CheatInventory : MonoBehaviour
         used.Add(cheat);
     }
 
+    // A new match starts: everything you brought is back, ready to use again.
+    public void ClearUsed()
+    {
+        used.Clear();
+        Changed?.Invoke();
+    }
+
     // ---------- Saving ----------
 
     void Save()
@@ -123,8 +130,8 @@ public class CheatInventory : MonoBehaviour
     }
 
     // ---------- Testing ----------
-    // Right-click the component in the Inspector
-    
+    // Right-click the component in the Inspector. Do this in EDIT mode, before pressing Play.
+
     [ContextMenu("Testing: unlock everything and bring the first cheats")]
     void TestUnlockEverything()
     {
