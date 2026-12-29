@@ -2409,7 +2409,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4717799323456031077, guid: cf18aac52cf0d0145a13f4abb450c882, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.24
+      value: -9.5
       objectReference: {fileID: 0}
     - target: {fileID: 4717799323456031077, guid: cf18aac52cf0d0145a13f4abb450c882, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2486,7 +2486,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4160908596479848, guid: 6b93fd896c90c094c8577de7399669b5, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.56
+      value: 0.18
       objectReference: {fileID: 0}
     - target: {fileID: 4160908596479848, guid: 6b93fd896c90c094c8577de7399669b5, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2926,7 +2926,7 @@ MonoBehaviour:
     givesReward: 1
     reward: 0
     introLine: You will resign.
-    enemyPrefab: {fileID: 6620426162112820878, guid: 333d6171f1ebc7f4ea04ce7e0a289545, type: 3}
+    enemyPrefab: {fileID: 2770030861014244701, guid: 78eac9ec61cd1bf44ad4a35b3aaf2901, type: 3}
   - name: Jynxzi
     rating: 500
     givesReward: 1
@@ -3092,7 +3092,7 @@ Transform:
   m_GameObject: {fileID: 1624531103}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.79, z: 0}
+  m_LocalPosition: {x: 0, y: -8.27, z: 0}
   m_LocalScale: {x: 5.91, y: 5.91, z: 5.91}
   m_ConstrainProportionsScale: 1
   m_Children: []
