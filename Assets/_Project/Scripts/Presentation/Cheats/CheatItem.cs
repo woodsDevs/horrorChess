@@ -72,6 +72,7 @@ public class CheatItem : MonoBehaviour
     bool used;
     bool showcase;        // true when RewardShowcase is displaying this item instead of the table using it
 
+    [System.Obsolete]
     void Start()
     {
         if (cam == null) cam = Camera.main;

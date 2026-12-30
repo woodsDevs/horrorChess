@@ -881,7 +881,7 @@ public bool TryUseCheat(CheatType cheat)
 
         // The enemy jumps at the player.
         audioFx.PlayJumpScare();
-        if (cameraLook != null) cameraLook.Shake(jumpScareShake, 0.7f);
+        if (cameraLook != null) cameraLook.Shake(jumpScareShake, 1.5f);
         if (enemy != null) yield return enemy.JumpScare(cam.transform);
         yield return new WaitForSeconds(lingerAfterScare);
 

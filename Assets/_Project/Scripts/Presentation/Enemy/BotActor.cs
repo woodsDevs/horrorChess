@@ -7,6 +7,14 @@ using UnityEngine;
 // so you can test the whole flow before any animation exists.
 public class BotActor : MonoBehaviour
 {
+    [Header("Model fine tuning (set per prefab)")]
+    [Tooltip("Added to the spawn rotation. Try Y = 180 if the model faces backwards, X = -90 if it lies down.")]
+    [SerializeField] Vector3 rotationOffset;
+    [Tooltip("Raises (+) or lowers (-) the model from its spawn point.")]
+    [SerializeField] float heightOffset;
+    [Tooltip("Code lunge only (no Animator). Usually negative, so the face rather than the feet reaches the camera.")]
+    [SerializeField] float jumpScareHeightOffset;
+
     [Header("Animator (optional)")]
     [SerializeField] Animator animator;
     [SerializeField] string enterTrigger = "Enter";
@@ -18,6 +26,9 @@ public class BotActor : MonoBehaviour
     [SerializeField] float enterSeconds = 1.2f;
     [SerializeField] float dieSeconds = 2f;
     [SerializeField] float jumpScareSeconds = 1.5f;
+    [Header("Jump scare aim")]
+    [SerializeField] Transform face;              // drag in the head bone
+    [SerializeField] float faceDistance = 0.5f;   // how far in front of the camera
 
     [Header("Used when there is no Animator")]
     [SerializeField] float sinkDistance = 1f;
@@ -29,10 +40,37 @@ public class BotActor : MonoBehaviour
     [Header("Extras")]
     [Tooltip("Optional. Smoke or sparks created when it dies.")]
     [SerializeField] GameObject deathEffectPrefab;
+    [SerializeField] float shakeAmount = 0.03f;   // position jitter
+    [SerializeField] float shakeAngle = 4f;       // rotation jitter in degrees
+
+    // Where the spawner put us, before any offsets.
+    Vector3 spawnPosition;
+    Quaternion spawnRotation;
+    bool placed;
+
+      void ApplyOffsets()
+    {
+        transform.position = spawnPosition + Vector3.up * heightOffset;
+        transform.rotation = spawnRotation * Quaternion.Euler(rotationOffset);
+    }
+
+    // Lets you tweak the values in the Inspector during Play mode and see the result.
+    void OnValidate()
+    {
+        if (Application.isPlaying && placed) ApplyOffsets();
+    }
 
     // The enemy arrives and takes its seat.
     public IEnumerator Enter()
     {
+        if (!placed)
+        {
+            spawnPosition = transform.position;
+            spawnRotation = transform.rotation;
+            placed = true;
+        }
+        ApplyOffsets();
+
         if (animator != null)
         {
             animator.SetTrigger(enterTrigger);
@@ -71,16 +109,7 @@ public class BotActor : MonoBehaviour
     // The enemy lunges at the player. Pass the camera as the target.
     public IEnumerator JumpScare(Transform target)
     {
-        Debug.Log("JumpScare called", this);
-        
-        if (target != null) transform.rotation = Quaternion.LookRotation(target.position - transform.position);
-
-        if (animator != null)
-        {
-            animator.SetTrigger(jumpScareTrigger);
-            yield return new WaitForSeconds(jumpScareSeconds);
-            yield break;
-        }
+        if (animator != null) animator.SetTrigger(jumpScareTrigger);
 
         if (target == null)
         {
@@ -88,24 +117,28 @@ public class BotActor : MonoBehaviour
             yield break;
         }
 
-        // No animator: slam toward the camera, fast at first, growing as it comes.
         Vector3 start = transform.position;
         Vector3 startScale = transform.localScale;
-        Vector3 awayFromCamera = (start - target.position).normalized;
-        Vector3 end = target.position + awayFromCamera * lungeStopDistance;
+        Vector3 aimPoint = target.position + target.forward * faceDistance;
+        Quaternion startRotation = transform.rotation;
 
-        float lunge = Mathf.Min(lungeSeconds, jumpScareSeconds);
-        yield return Tween(lunge, k =>
+        for (float time = 0f; time < jumpScareSeconds; time += Time.deltaTime)
         {
-            float fast = 1f - (1f - k) * (1f - k);   // starts quickly, settles
-            transform.position = Vector3.Lerp(start, end, fast);
-            transform.localScale = startScale * Mathf.Lerp(1f, lungeScale, fast);
-        });
+            float k = Mathf.Clamp01(time / Mathf.Max(lungeSeconds, 0.01f));
+            float fast = 1f - (1f - k) * (1f - k);
 
-        // Stay there, in the player's face, for the rest of the time.
-        yield return new WaitForSeconds(Mathf.Max(0f, jumpScareSeconds - lunge));
-        transform.position = start;
-        transform.localScale = startScale;
+            transform.localScale = startScale * Mathf.Lerp(1f, lungeScale, fast);
+
+            // Where the root must be for the face to sit in front of the camera.
+            Vector3 faceOffset = face != null ? face.position - transform.position : Vector3.zero;
+            Vector3 end = aimPoint - faceOffset + target.up * jumpScareHeightOffset;
+
+            transform.position = Vector3.Lerp(start, end, fast)
+                                + UnityEngine.Random.insideUnitSphere * shakeAmount;
+            transform.rotation = startRotation
+                                * Quaternion.Euler(UnityEngine.Random.insideUnitSphere * shakeAngle);
+            yield return null;
+        }
     }
 
     // Runs apply(0..1) smoothly over the given time.

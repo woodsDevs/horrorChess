@@ -1483,7 +1483,7 @@ Transform:
   m_GameObject: {fileID: 650436703}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0.17, y: 8.34, z: -12.59}
+  m_LocalPosition: {x: 0.17, y: -9.5, z: -15.23}
   m_LocalScale: {x: 9.498199, y: 9.498199, z: 9.498199}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2145,6 +2145,98 @@ MonoBehaviour:
   - {fileID: 49004055}
   - {fileID: 959006983}
   - {fileID: 489014412}
+--- !u!1001 &1354180708
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2041909899}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      propertyPath: m_Name
+      value: Worm
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1354180711}
+  m_SourcePrefab: {fileID: 100100000, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+--- !u!1 &1354180709 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+  m_PrefabInstance: {fileID: 1354180708}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1354180710 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7156435571bad6745a5c25ff7263cede, type: 3}
+  m_PrefabInstance: {fileID: 1354180708}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &1354180711
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1354180709}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: f14be3d340b06034c8aaae16ee09c83d, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1364043254
 GameObject:
   m_ObjectHideFlags: 0
@@ -2756,13 +2848,15 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 8c329746a4bb0b74e80d70f023a146e1, type: 3}
   enemyEnterClips: []
   enemyDeathClips: []
-  jumpScareClips: []
-  cheatLearnedClips: []
+  jumpScareClips:
+  - {fileID: 8300000, guid: 01aa1a39429203d42a30e3d1035df3fd, type: 3}
+  cheatLearnedClips:
+  - {fileID: 8300000, guid: 7cf714e3670c6b74aa695dc4d56aa342, type: 3}
   bestMoveClips:
   - {fileID: 8300000, guid: 52726f84517470541959cd84b8813a50, type: 3}
   blunderClips:
   - {fileID: 8300000, guid: 3fb6f0243b784bf40a5a95c4410481f3, type: 3}
-  pitchVariation: 0.12
+  pitchVariation: 0.24
 --- !u!82 &1528247062
 AudioSource:
   m_ObjectHideFlags: 0
@@ -2924,14 +3018,14 @@ MonoBehaviour:
   - name: Evil Levy
     rating: 2500
     givesReward: 1
-    reward: 0
-    introLine: You will resign.
-    enemyPrefab: {fileID: 2770030861014244701, guid: 78eac9ec61cd1bf44ad4a35b3aaf2901, type: 3}
-  - name: Jynxzi
-    rating: 500
-    givesReward: 1
     reward: 1
-    introLine: 
+    introLine: You will resign.
+    enemyPrefab: {fileID: 349912458660002652, guid: 78eac9ec61cd1bf44ad4a35b3aaf2901, type: 3}
+  - name: Worm
+    rating: 200
+    givesReward: 1
+    reward: 0
+    introLine: '*worm noises'
     enemyPrefab: {fileID: 0}
   - name: Sevro
     rating: 800
@@ -3634,6 +3728,70 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2041909897
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2041909899}
+  - component: {fileID: 2041909898}
+  m_Layer: 0
+  m_Name: Worm
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!114 &2041909898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2041909897}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91f4b78302873054bbedab5d410bacc9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BotActor
+  rotationOffset: {x: 0, y: 0, z: 0}
+  heightOffset: 0
+  jumpScareHeightOffset: 0
+  animator: {fileID: 1354180711}
+  enterTrigger: Enter
+  dieTrigger: Die
+  jumpScareTrigger: JumpScare
+  enterSeconds: 1.2
+  dieSeconds: 2
+  jumpScareSeconds: 1.5
+  face: {fileID: 0}
+  faceDistance: 0.5
+  sinkDistance: 1
+  lungeStopDistance: 0.8
+  lungeScale: 1.4
+  lungeSeconds: 0.25
+  deathEffectPrefab: {fileID: 0}
+  shakeAmount: 0.03
+  shakeAngle: 4
+--- !u!4 &2041909899
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2041909897}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 1.5413709, y: -6.74, z: -10.588534}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1354180710}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2093305064
 GameObject:
   m_ObjectHideFlags: 0
@@ -3788,4 +3946,5 @@ SceneRoots:
   - {fileID: 1833973937}
   - {fileID: 330161112}
   - {fileID: 1760977679}
+  - {fileID: 2041909899}
   - {fileID: 1284298543}
