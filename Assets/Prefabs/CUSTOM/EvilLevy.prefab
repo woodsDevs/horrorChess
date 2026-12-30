@@ -619,8 +619,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BotActor
   rotationOffset: {x: 0, y: -90, z: 0}
   heightOffset: 0
-  jumpScareHeightOffset: 3
-  animator: {fileID: 0}
+  jumpScareHeightOffset: 0
+  animator: {fileID: 6530626469325373171}
   enterTrigger: Enter
   dieTrigger: Die
   jumpScareTrigger: JumpScare
@@ -628,7 +628,7 @@ MonoBehaviour:
   dieSeconds: 2
   jumpScareSeconds: 1.5
   face: {fileID: 4899196655250158011}
-  faceDistance: 7
+  faceDistance: 15
   sinkDistance: 1
   lungeStopDistance: 2
   lungeScale: 1.8
@@ -653,9 +653,10 @@ MonoBehaviour:
   beamMaterial: {fileID: 2100000, guid: 5de89ac05250c6946bb10930638a257c, type: 2}
   beamWidth: 0.25
   beamSeconds: 0.5
-  blunderShake: 2
+  blunderShake: 1
   enemyShake: 1
   enemyShakeSeconds: 0.6
+  animator: {fileID: 6530626469325373171}
 --- !u!1 &2992417616584340238
 GameObject:
   m_ObjectHideFlags: 0
@@ -1466,6 +1467,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5884177109752433863}
   - component: {fileID: 6530626469325373171}
+  - component: {fileID: 4722039991125715244}
   m_Layer: 0
   m_Name: EvilLevy
   m_TagString: Untagged
@@ -1516,6 +1518,19 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &4722039991125715244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7051976129784828625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54c52bafa9a850d4ba78e3a9ace2d37f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  fps: 10
 --- !u!1 &7142132876988267578
 GameObject:
   m_ObjectHideFlags: 0

@@ -12,7 +12,7 @@ public class LaserEyes : MonoBehaviour
     [SerializeField] float blunderShake = 2f;      // camera shake
     [SerializeField] float enemyShake = 0.05f;     // enemy shake distance
     [SerializeField] float enemyShakeSeconds = 0.6f;
-
+    [SerializeField] Animator animator;
     ChessGame game;
     LineRenderer left, right;
     Coroutine beamRoutine, shakeRoutine;
@@ -42,6 +42,7 @@ public class LaserEyes : MonoBehaviour
     void OnMoveJudged(MoveQuality quality, int loss, string bestMove)
     {
         if (quality != MoveQuality.Blunder) return;
+        if (animator != null) animator.SetTrigger("Blunder");
 
         StopShake();
         shakeRoutine = StartCoroutine(Shake());

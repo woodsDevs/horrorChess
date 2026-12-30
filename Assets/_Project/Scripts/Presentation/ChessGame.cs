@@ -27,6 +27,7 @@ public class ChessGame : MonoBehaviour
     [Header("Board")]
     [SerializeField] float squareSize = 1f;
     [SerializeField] float blackYRotation = 180f; // so black pieces face white
+    [SerializeField] BoardSpinner spinner;
 
     [Header("Piece prefabs")]
     [SerializeField] PieceSet whiteSet;
@@ -41,7 +42,7 @@ public class ChessGame : MonoBehaviour
     [SerializeField] string engineExeName = "stockfish.exe"; // in Assets/StreamingAssets
 
     [Header("Game settings")]
-    [SerializeField] bool playerIsWhite = true;
+    bool playerIsWhite = true;
     [Range(200,3200)] [SerializeField] int botRating = 800;
     [SerializeField] int engineThinkTimeMs = 500;
     [SerializeField] float aiExtraDelayMax = 1.2f; // makes the AI feel like it is "thinking"
@@ -66,13 +67,6 @@ public class ChessGame : MonoBehaviour
     List<string> moveHistory = new List<string>(); //all moves made so far, in UCI format like "e2e4"
     List<string> legalMoves = new List<string>(); //legal moves for the current player, in UCI format like "e2e4"
     List<GameObject> markers = new List<GameObject>(); //visual markers for legal moves\
-
-    [Header("Board orientation")]
-    [Tooltip("Centred on the board.pa rent of the board model and boardOrigin. Turns 180° when the player sits on the far side.")]
-    [SerializeField] Transform boardPivot;
-    [SerializeField] float boardTurnDelay = 0.5f;   // pause before it starts turning
-    [SerializeField] float boardTurnSeconds = 2f;
-    [SerializeField] bool whiteIsNearCamera = true; //true if the white side of the board is near the camera, false if black is near the camera
 
     [Header("Blood and Candles")]
     [SerializeField] BloodMeter blood;
@@ -131,7 +125,7 @@ public class ChessGame : MonoBehaviour
         if (ladder != null) botRating = ladder.CurrentTier.rating;
         
         SpawnStartingPosition();
-        StartCoroutine(TurnBoardToPlayer());
+        StartCoroutine(StartFirstMatch());
         
         string executablePath = Path.Combine(Application.streamingAssetsPath, engineExeName);
         engine = new StockfishEngine(executablePath);
@@ -163,33 +157,20 @@ public class ChessGame : MonoBehaviour
         if (engineReady && boardReady) StartTurn();
     }
 
-    IEnumerator TurnBoardToPlayer()
+    IEnumerator StartFirstMatch()
     {
-        inputLocked = true;   // no clicking while the board moves
-
-        bool needsTurn = (playerIsWhite != whiteIsNearCamera);
-        if (needsTurn && boardPivot == null)
-        {
-            Debug.LogWarning("Playing from the far side: assign Board Pivot so the board can turn.");
-        }
-        else if (needsTurn)
-        {
-            yield return new WaitForSeconds(boardTurnDelay);
-            audioFx.PlayBoardTurn();  
-
-            Quaternion start = boardPivot.rotation;
-            float duration = Mathf.Max(boardTurnSeconds, 0.01f);
-            for (float time = 0f; time < duration; time += Time.deltaTime)
-            {
-                float angle = Mathf.SmoothStep(0f, 180f, time / duration);
-                boardPivot.rotation = start * Quaternion.Euler(0f, angle, 0f);
-                yield return null;
-            }
-            boardPivot.rotation = start * Quaternion.Euler(0f, 180f, 0f);
-        }
-        if (enemy != null && ladder != null) yield return enemy.Spawn(ladder.CurrentTier); //spawn new enemy
+        inputLocked = true;
+        if (enemy != null && ladder != null) yield return enemy.Spawn(ladder.CurrentTier);
+        yield return SpinForSides();
         boardReady = true;
         BeginWhenReady();
+    }
+
+    IEnumerator SpinForSides()
+    {
+        if (spinner == null) yield break;
+        playerIsWhite = spinner.RollSide();
+        yield return spinner.Spin(playerIsWhite);
     }
     void SpawnStartingPosition()
     {
@@ -223,7 +204,7 @@ public class ChessGame : MonoBehaviour
         GameObject prefab = GetPrefab(type, isWhite);
         if (prefab == null) return null;
         Quaternion rotation = boardOrigin.rotation * Quaternion.Euler(0f, isWhite ? 0f : blackYRotation, 0f);
-        GameObject view = Instantiate(prefab, SquareToWorld(file, rank), rotation, boardPivot); // parent to the board so it turns with it
+        GameObject view = Instantiate(prefab, SquareToWorld(file, rank), rotation, spinner.Pivot); // parent to the board so it turns with it
 
         ChessPiece piece = new ChessPiece(type, isWhite, file, rank, view);
         board[file, rank] = piece;
@@ -929,6 +910,7 @@ public bool TryUseCheat(CheatType cheat)
             if (piece != null) StartCoroutine(PopIn(piece.view.transform));
         }
         yield return new WaitForSeconds(0.5f);
+        yield return SpinForSides();
     }
 
     void ClearBoard()

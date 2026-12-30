@@ -13,7 +13,8 @@ public class CaptureEffects : MonoBehaviour
     [SerializeField] AudioClip captureSound;
 
     [Header("Smoke")]
-    [SerializeField] GameObject smokePrefab;   // a particle system with Stop Action set to Destroy
+    [SerializeField] GameObject smokePrefab;   // a effect graph system 
+    [SerializeField] float smokeLifetime = 1.5f; // at least the longest particle lifetime
 
     [Header("Shards")]
     [SerializeField] GameObject shardPrefab;   // optional broken-piece model. Leave empty to use small cubes.
@@ -59,7 +60,11 @@ public class CaptureEffects : MonoBehaviour
 
         SpawnShards(capturedView, floorY);
 
-        if (smokePrefab != null) Instantiate(smokePrefab, position, Quaternion.identity);
+        if (smokePrefab != null)
+        {
+            GameObject smoke = Instantiate(smokePrefab, position, Quaternion.identity);
+            Destroy(smoke, smokeLifetime);
+        }
         if (captureSound != null) AudioSource.PlayClipAtPoint(captureSound, position);
         if (cameraLook != null) cameraLook.Shake(shakeStrength, shakeDuration);
         if (vignette != null)
